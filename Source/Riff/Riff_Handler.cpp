@@ -483,7 +483,6 @@ bool Riff_Handler::Save()
     {
         Chunks->Global->In.Close();
         Chunks->Global->Out.Close();
-        File::Delete(Chunks->Global->File_Name_Real_Get()+".tmp");
         CriticalSectionLocker CSL(Chunks->Global->CS);
         File_IsCanceled=true;
         Chunks->Global->Canceling=false;

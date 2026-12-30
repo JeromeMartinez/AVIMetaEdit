@@ -454,6 +454,8 @@ public:
     void   Header_Name_Set      (int32u Name)                                   {Chunk.Header.Name=Name;};
     bool   CanOverwrite         (int64u &File_Out_Position, int64u &SizeToRead, int64u &ShouldAddFilling, bool Refactorize);
     bool   WriteOut             (bool Refactorize);
+    void   WriteOut_Buffer      (const int8u* Buffer, size_t Size); //Throw an exception if not everything is written
+    void   Write_Cleanup        (bool DeleteTemporaryFile);
     void   Subs_Delete          (size_t Pos);
     void   Filler_Resize        (size_t Size);
 
