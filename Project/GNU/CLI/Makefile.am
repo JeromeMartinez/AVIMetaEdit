@@ -64,3 +64,6 @@ avimetaedit_SOURCES = \
 #avimetaedit_LDFLAGS     = -no-undefined -version-info 0:0:0
 
 INCLUDES = -I../../../Source
+
+TESTS = test/test_avimetaedit.py
+EXTRA_DIST = test/test_avimetaedit.py
