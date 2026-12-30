@@ -88,9 +88,39 @@ void Riff_AVI__movi::Insert_Internal (int32u Chunk_Name_Insert, Riff_Base* &Chun
         case Elements::AVI__movi___wb : Chunk=new Riff_AVI__movi_xxxx(this); break;
         default                     : ;
     }
+    if (Chunk_Name_Insert==Elements::AVI__movi_rec_)
+        Chunk=new Riff_AVI__movi_rec_(this);
     switch (Chunk_Name_Insert&0xFFFF0000)
     {
         case Elements::AVI__movi_ix__ : Chunk=new Riff_AVI__movi___ix(this); break;
+        default                     : ;
+    }
+}
+
+//***************************************************************************
+// Group of interleaved frames ("rec " list)
+//***************************************************************************
+
+//---------------------------------------------------------------------------
+void Riff_AVI__movi_rec_::Read_Internal ()
+{
+    Chunk.IsMoovable=false;
+}
+
+//---------------------------------------------------------------------------
+void Riff_AVI__movi_rec_::Seek_Internal ()
+{
+}
+
+//---------------------------------------------------------------------------
+void Riff_AVI__movi_rec_::Insert_Internal (int32u Chunk_Name_Insert, Riff_Base* &Chunk, size_t &)
+{
+    switch (Chunk_Name_Insert&0x0000FFFF)
+    {
+        case Elements::AVI__movi___db : 
+        case Elements::AVI__movi___dc : 
+        case Elements::AVI__movi___pc : 
+        case Elements::AVI__movi___wb : Chunk=new Riff_AVI__movi_xxxx(this); break;
         default                     : ;
     }
 }

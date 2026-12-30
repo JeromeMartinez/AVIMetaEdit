@@ -21,7 +21,10 @@ void Riff_AVI__movi_xxxx::Read_Internal ()
 {
     if (Global->AVI__movi_FirstDataChunkSize==(int64u)-1)
     {
-        Global->AVI__movi_FirstDataChunkMoviOffset=Chunk.File_In_Position-(Parent->Chunk.File_In_Position+Parent->Chunk.Header.Size());
+        Riff_Base* movi=Parent;
+        if (movi->Chunk.Header.Name==Elements::AVI__movi_rec_)
+            movi=movi->Parent; //Index is relative to movi
+        Global->AVI__movi_FirstDataChunkMoviOffset=Chunk.File_In_Position-(movi->Chunk.File_In_Position+movi->Chunk.Header.Size());
         Global->AVI__movi_FirstDataChunkPosition=Chunk.File_In_Position;
         Global->AVI__movi_FirstDataChunkSize=Chunk.Content.Size;
     }

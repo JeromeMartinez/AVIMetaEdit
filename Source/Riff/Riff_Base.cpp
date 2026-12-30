@@ -75,7 +75,7 @@ void Riff_Base::Read (const chunk &Chunk_In)
     if (Parent)
     {
         bool IsOk=true;
-        if (Parent->Chunk.Header.Name==Elements::AVI__movi)
+        if (Parent->Chunk.Header.Name==Elements::AVI__movi || Parent->Chunk.Header.Name==Elements::AVI__movi_rec_)
         {
             switch (Chunk.Header.Name&0x0000FFFF)
             {

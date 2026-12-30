@@ -81,6 +81,7 @@ namespace Elements
     const int32u AVI__movi___pc=0x00007063;
     const int32u AVI__movi___wb=0x00007762;
     const int32u AVI__movi_ix__=0x69780000;
+    const int32u AVI__movi_rec_=0x72656320;
     const int32u AVI__movi_xxxx=0x00000000;
     const int32u AVI__pad_=0x70616420;
     const int32u AVI__PAD_=0x50414420;
@@ -150,6 +151,7 @@ CHUNK_W(AVI__JUNK);
 CHUNK_W(AVI__MD5_);
 CHUNK_I(AVI__movi);
 CHUNK_W(AVI__movi___ix);
+CHUNK_I(AVI__movi_rec_);
 CHUNK_W(AVI__movi_xxxx);
 CHUNK_I(AVI__Tdat);
 CHUNK_W(AVI__Tdat_rn_A);
