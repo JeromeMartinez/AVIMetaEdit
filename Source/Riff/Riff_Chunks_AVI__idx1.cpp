@@ -83,7 +83,11 @@ void Riff_AVI__idx1::Modify_Internal ()
     if (Global->AVI__movi_Pointers.empty())
         throw exception_valid("indx: movi chunk is not found");
 
+    //idx1 is for the first movi chunk (pointers are not sorted by position)
     std::set<void*>::iterator movi=Global->AVI__movi_Pointers.begin();
+    for (std::set<void*>::iterator Item=Global->AVI__movi_Pointers.begin(); Item!=Global->AVI__movi_Pointers.end(); Item++)
+        if (((Riff_AVI__movi*)(*Item))->Chunk.File_In_Position<((Riff_AVI__movi*)(*movi))->Chunk.File_In_Position)
+            movi=Item;
 
     if (((Riff_AVI__movi*)(*movi))->Chunk.Content.IsModified || ((Riff_AVI__movi*)(*movi))->Chunk.Content.Size_IsModified)
         throw exception_valid("indx: modified movi chunk is not supported");
@@ -91,7 +95,6 @@ void Riff_AVI__idx1::Modify_Internal ()
     if (!Global->AVI__idx1_IsAbsolute)
         return;    
         
-    int64u movi_Position=((Riff_AVI__movi*)(*movi))->Chunk.File_In_Position;
     int64s Difference=((Riff_AVI__movi*)(*movi))->Chunk.File_Out_Position-((Riff_AVI__movi*)(*movi))->Chunk.File_In_Position;
     Difference-=Global->AVI__idx1_Difference;
     if (Difference==0)
