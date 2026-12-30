@@ -81,8 +81,8 @@ std::string Help()
     ToDisplay<<""<<std::endl;
     ToDisplay<<"--in-XMP=               Insert XMP from the specified file"<<std::endl;
     ToDisplay<<"--in-XMP-remove         Remove XMP"<<std::endl;
-    ToDisplay<<"--in-XMP-xml            Insert XMP from filename._PMX.xml"<<std::endl;
-    ToDisplay<<"--out-XMP-xml           Save XMP in filename._PMX.xml"<<std::endl;
+    ToDisplay<<"--in-XMP-xml            Insert XMP from filename.XMP.xml"<<std::endl;
+    ToDisplay<<"--out-XMP-xml           Save XMP in filename.XMP.xml"<<std::endl;
     ToDisplay<<""<<std::endl;
     ToDisplay<<"*******************************************************************************"<<std::endl;
     ToDisplay<<""<<std::endl;
