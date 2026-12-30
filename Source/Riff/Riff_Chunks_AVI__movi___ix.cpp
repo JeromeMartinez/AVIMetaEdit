@@ -65,7 +65,8 @@ void Riff_AVI__movi___ix::Modify_Internal ()
     //Useful data
     size_t EntrySize=LittleEndian2int16u(Chunk.Content.Buffer)*4;
     int32u Entry_Count=LittleEndian2int32u(Chunk.Content.Buffer+4);
-    int32u ChunkId=LittleEndian2int32u(Chunk.Content.Buffer+8);
+    if (Entry_Count==0)
+        return; //Nothing is referenced
     int64u BaseOffset_In=LittleEndian2int64u(Chunk.Content.Buffer+12);
 
     //Finding the minimal Value
@@ -76,7 +77,7 @@ void Riff_AVI__movi___ix::Modify_Internal ()
         int32u Value=LittleEndian2int32u(Chunk.Content.Buffer+Chunk.Content.Buffer_Offset);
         if (Value<Value_Minimal)
             Value_Minimal=Value;
-        Chunk.Content.Buffer_Offset+=8;
+        Chunk.Content.Buffer_Offset+=EntrySize;
     }
 
     //Finding the right AVI chunk for BaseOffset
