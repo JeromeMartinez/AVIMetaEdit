@@ -782,7 +782,7 @@ bool Riff_Handler::IsValid(const string &Field_, const string &Value_, rules Rul
 
     else if (Field=="ICMD" && Rules.INFO_Req)
     {
-        if (Value.find_first_of("\r\n"))
+        if (Value.find_first_of("\r\n")!=string::npos)
         {
             Errors<<(Chunks?Chunks->Global->File_Name:"")<<": malformed input (ICMD="<<Value<<", carriage return are not acceptable)"<<endl;
             return false;
@@ -799,7 +799,7 @@ bool Riff_Handler::IsValid(const string &Field_, const string &Value_, rules Rul
 
         //If error
         if (!Message.empty()) 
-            IsValid_Errors<<"malformed input, Description "<<Message;
+            IsValid_Errors<<"malformed input, ICMT "<<Message;
     }
 
     //ICRD
@@ -836,9 +836,9 @@ bool Riff_Handler::IsValid(const string &Field_, const string &Value_, rules Rul
                              if (Value[7]!='-') //Hyphen
                             Message="8th character must be '-' (INFO Recommandations)";
                         else if (Value[8]< '0' || Value[8]> '3') //Day
-                            Message="9th and 10th characters (Day) must be between '01' and '23' (INFO Recommandations)";
+                            Message="9th and 10th characters (Day) must be between '01' and '31' (INFO Recommandations)";
                         else if ((Value[9]< (Value[8]=='0'?'1':'0')) || (Value[9]> (Value[8]=='3'?'1':'9'))) //Only 01-31 //Day
-                            Message="9th and 10th characters (Day) must be between '01' and '23' (INFO Recommandations)";
+                            Message="9th and 10th characters (Day) must be between '01' and '31' (INFO Recommandations)";
                     }
                 }
             }
@@ -875,9 +875,9 @@ bool Riff_Handler::IsValid(const string &Field_, const string &Value_, rules Rul
                 if (Field=="ISMP")
                     Message="format must be HH:MM:SS.FF (INFO Requirements)";
                 else
-                    Message="format must be HH:MM:SS:FF of HH:MM:SS;FF";
+                    Message="format must be HH:MM:SS:FF or HH:MM:SS;FF";
             }
-            else if (!MediaInfo_Video_FrameRate.empty() && Ztring(Value.substr(9)).To_int8u()>=MediaInfo_Video_FrameRate.To_float32())
+            else if (!MediaInfo_Video_FrameRate.empty() && Ztring(Value.substr(Value.size()-2)).To_int8u()>=MediaInfo_Video_FrameRate.To_float32())
             {
                 Message="frame number must not be more or equal to frame rate";
                 if (Field=="ISMP")
@@ -887,9 +887,9 @@ bool Riff_Handler::IsValid(const string &Field_, const string &Value_, rules Rul
 
         if (Rules.USNA_Rec)
         {
-            if (Value.empty())
-                {}
-            else if (Ztring(Value.substr(9)).To_int8u()>=MediaInfo_Video_FrameRate.To_float32())
+            if (Value.size()<11)
+                {} //Empty, or already rejected due to its format
+            else if (!MediaInfo_Video_FrameRate.empty() && Ztring(Value.substr(Value.size()-2)).To_int8u()>=MediaInfo_Video_FrameRate.To_float32())
                 Message="frame number must not be more or equal to frame rate (U.S. National Archives Recommandations)";
         }
 
