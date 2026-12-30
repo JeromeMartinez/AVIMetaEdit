@@ -256,11 +256,7 @@ ZtringList Dir::GetAllFileNames(const Ztring &Dir_Name_, dirlist_t Options)
                return ToReturn;
             }
 
-            //A dir?
-            if (!Dir::Exists(Dir_Name))
-                return ToReturn; //Does not exist
-
-            //open
+            //A dir? If not, this may be a pattern (wildcards)
             #ifdef UNICODE
                 DIR* Dir=opendir(Dir_Name.To_Local().c_str());
             #else
@@ -304,6 +300,7 @@ ZtringList Dir::GetAllFileNames(const Ztring &Dir_Name_, dirlist_t Options)
                 {
                     for (size_t Pos=0; Pos<globbuf.gl_pathc; Pos++)
                         ToReturn.push_back(Ztring().From_Local(globbuf.gl_pathv[Pos]));
+                    globfree(&globbuf);
                 }
             }
         #endif
