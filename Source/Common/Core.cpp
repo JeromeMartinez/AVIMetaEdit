@@ -36,6 +36,24 @@ using namespace std;
 //---------------------------------------------------------------------------
 
 //***************************************************************************
+// Helpers
+//***************************************************************************
+
+//---------------------------------------------------------------------------
+static Ztring XML_Encode(const Ztring &Value)
+{
+    Ztring ToReturn(Value);
+    ToReturn.FindAndReplace("&", "&amp;", 0, Ztring_Recursive); //Must be the first one
+    ToReturn.FindAndReplace("<", "&lt;", 0, Ztring_Recursive);
+    ToReturn.FindAndReplace(">", "&gt;", 0, Ztring_Recursive);
+    ToReturn.FindAndReplace("\"", "&quot;", 0, Ztring_Recursive);
+    ToReturn.FindAndReplace("'", "&apos;", 0, Ztring_Recursive);
+    ToReturn.FindAndReplace("\r", "&#x0d;", 0, Ztring_Recursive);
+    ToReturn.FindAndReplace("\n", "&#x0a;", 0, Ztring_Recursive);
+    return ToReturn;
+}
+
+//***************************************************************************
 // Constructor/Destructor
 //***************************************************************************
 
@@ -1400,7 +1418,7 @@ void Core::Batch_Launch_Technical(handlers::iterator &Handler)
         Content+="<Technical>";Content+=EOL;
         for (size_t Header_Pos=0; Header_Pos<Out_Tech_File_Header.size(); Header_Pos++)
             if (Header_Pos<List_Content.size() && !List_Content[Header_Pos].empty())
-                Content+=" <"+Out_Tech_File_Header[Header_Pos]+">"+List_Content[Header_Pos]+"</"+Out_Tech_File_Header[Header_Pos]+">"+EOL;
+                Content+=" <"+Out_Tech_File_Header[Header_Pos]+">"+XML_Encode(List_Content[Header_Pos])+"</"+Out_Tech_File_Header[Header_Pos]+">"+EOL;
         Content+="</Technical>";Content+=EOL;
 
         try
@@ -1443,24 +1461,17 @@ void Core::Batch_Launch_Core(handlers::iterator &Handler)
         
         //Preparing XML file
         string Content;
-        Content+=" <File name=\"";Content+=List_Content[0];Content+="\">";Content+=EOL;
+        Content+=" <File name=\"";Content+=XML_Encode(List_Content[0]);Content+="\">";Content+=EOL;
         if (Core.find(',')!=string::npos)
         {
             Content+="  <Core>";Content+=EOL;
             for (size_t Header_Pos=1; Header_Pos<Out_Core_CSV_File_Header.size(); Header_Pos++)
                 if (Header_Pos<List_Content.size() && !List_Content[Header_Pos].empty())
                 {
-                    List_Content[Header_Pos].FindAndReplace("\r", "&#x0d;", 0, Ztring_Recursive);
-                    List_Content[Header_Pos].FindAndReplace("\n", "&#x0a;", 0, Ztring_Recursive);
-                    List_Content[Header_Pos].FindAndReplace("&", "&amp;", 0, Ztring_Recursive);
-                    List_Content[Header_Pos].FindAndReplace("<", "&lt;", 0, Ztring_Recursive);
-                    List_Content[Header_Pos].FindAndReplace(">", "&gt;", 0, Ztring_Recursive);
-                    List_Content[Header_Pos].FindAndReplace("\"", "&quot;", 0, Ztring_Recursive);
-                    List_Content[Header_Pos].FindAndReplace("'", "&apos;", 0, Ztring_Recursive);
                     Out_Core_CSV_File_Header[Header_Pos].FindAndReplace(" ", "_", 0, Ztring_Recursive);
                     Out_Core_CSV_File_Header[Header_Pos].FindAndReplace("(", "", 0, Ztring_Recursive);
                     Out_Core_CSV_File_Header[Header_Pos].FindAndReplace(")", "", 0, Ztring_Recursive);
-                    Content+="   <"+Out_Core_CSV_File_Header[Header_Pos]+">"+List_Content[Header_Pos]+"</"+Out_Core_CSV_File_Header[Header_Pos]+">"+EOL;
+                    Content+="   <"+Out_Core_CSV_File_Header[Header_Pos]+">"+XML_Encode(List_Content[Header_Pos])+"</"+Out_Core_CSV_File_Header[Header_Pos]+">"+EOL;
                 }
             Content+="  </Core>";Content+=EOL;
         }
@@ -1482,16 +1493,15 @@ void Core::Batch_Launch_Core(handlers::iterator &Handler)
         string Content;
         Content+="<?xml version=\"1.0\" encoding=\"UTF-8\"?>";Content+=EOL;
         Content+="<conformance_point_document>";Content+=EOL;
-        Content+=" <File name=\"";Content+=List_Content[0];Content+="\">";Content+=EOL;
+        Content+=" <File name=\"";Content+=XML_Encode(List_Content[0]);Content+="\">";Content+=EOL;
         Content+="  <Core>";Content+=EOL;
         for (size_t Header_Pos=1; Header_Pos<Out_Core_CSV_File_Header.size(); Header_Pos++)
             if (Header_Pos<List_Content.size() && !List_Content[Header_Pos].empty())
             {
-                List_Content[Header_Pos].FindAndReplace(EOL, "<br />", 0, Ztring_Recursive);
                 Out_Core_CSV_File_Header[Header_Pos].FindAndReplace(" ", "_", 0, Ztring_Recursive);
                 Out_Core_CSV_File_Header[Header_Pos].FindAndReplace("(", "", 0, Ztring_Recursive);
                 Out_Core_CSV_File_Header[Header_Pos].FindAndReplace(")", "", 0, Ztring_Recursive);
-                Content+="   <"+Out_Core_CSV_File_Header[Header_Pos]+">"+List_Content[Header_Pos]+"</"+Out_Core_CSV_File_Header[Header_Pos]+">"+EOL;
+                Content+="   <"+Out_Core_CSV_File_Header[Header_Pos]+">"+XML_Encode(List_Content[Header_Pos])+"</"+Out_Core_CSV_File_Header[Header_Pos]+">"+EOL;
             }
         Content+="  </Core>";Content+=EOL;
         Content+=" </File>";Content+=EOL;
