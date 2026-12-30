@@ -110,6 +110,19 @@ class General(Base):
                 self.assertEqual(self.read(), data)
                 self.assertNotIn("--%s=" % field, self.ok("--help"))
 
+    def test_option_with_additional_characters(self):
+        """Only the start of the option was tested, e.g. --in-core-remove=ICMT removed everything."""
+        data = make_full()
+        for option in ("--in-core-remove=ICMT", "--in-core-removed", "--in-XMP-remove=x", "--simulated",
+                       "--simulate=no", "-append", "-simulate", "-verbose", "--md5-embedded",
+                       "--out-core-xml=" + self.path("c.xml"), "--out-XMP-xml=" + self.path("c.xml"),
+                       "--continue-errors=1", "-xICMT=y", "-aICMT=y", "-s=1", "--", "-"):
+            with self.subTest(option):
+                path = self.write(data)
+                self.assertIn("unknown", self.ok(option, "--ICMT=z", path, code=1))
+                self.assertEqual(self.read(), data)
+                self.assertEqual(os.listdir(self.dir), ["a.avi"])
+
     @unittest.skipUnless(os.path.exists("/dev/full"), "no /dev/full")
     def test_standard_output_full(self):
         """The output was incomplete without any error."""

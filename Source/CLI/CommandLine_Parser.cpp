@@ -33,6 +33,9 @@ ZtringList In_Core_File_List;
 //Parse Command Line
 #define OPTION(_TEXT, _TOLAUNCH) \
     else if (Argument.find(__T(_TEXT))==0)        return CL_##_TOLAUNCH(C, Argument); \
+
+#define OPTION_ALONE(_TEXT, _TOLAUNCH) \
+    else if (Argument==__T(_TEXT))                return CL_##_TOLAUNCH(C, Argument); \
 //---------------------------------------------------------------------------
 
 //***************************************************************************
@@ -42,55 +45,55 @@ ZtringList In_Core_File_List;
 int Parse(Core &C, string &Argument)
 {
     if (0);
-    OPTION("--help",                                        Help)
-    OPTION("-h",                                            Help)
-    OPTION("--version",                                     Version)
+    OPTION_ALONE("--help",                                  Help)
+    OPTION_ALONE("-h",                                      Help)
+    OPTION_ALONE("--version",                               Version)
 
-    OPTION("--reject-avi2avix",                             Avi2Avix_Reject)
-    OPTION("--reject-overwrite",                            Overwrite_Reject)
-    OPTION("--accept-nopadding",                            NoPadding_Accept)
-    OPTION("--continue-errors",                             Errors_Continue)
+    OPTION_ALONE("--reject-avi2avix",                       Avi2Avix_Reject)
+    OPTION_ALONE("--reject-overwrite",                      Overwrite_Reject)
+    OPTION_ALONE("--accept-nopadding",                      NoPadding_Accept)
+    OPTION_ALONE("--continue-errors",                       Errors_Continue)
 
-    OPTION("--append",                                      Append)
-    OPTION("-a",                                            Append)
+    OPTION_ALONE("--append",                                Append)
+    OPTION_ALONE("-a",                                      Append)
 
-    OPTION("--verbose",                                     Log_cout)
-    OPTION("-v",                                            Log_cout)
+    OPTION_ALONE("--verbose",                               Log_cout)
+    OPTION_ALONE("-v",                                      Log_cout)
 
-    OPTION("--simulate",                                    Simulate)
-    OPTION("-s",                                            Simulate)
+    OPTION_ALONE("--simulate",                              Simulate)
+    OPTION_ALONE("-s",                                      Simulate)
 
     OPTION("--out-tech=",                                   Out_Tech_File)
-    OPTION("--out-tech",                                    Out_Tech_cout)
+    OPTION_ALONE("--out-tech",                              Out_Tech_cout)
 
     OPTION("--in-core=",                                    In_Core_File)
-    OPTION("--in-core-remove",                              In_Core_Remove)
+    OPTION_ALONE("--in-core-remove",                        In_Core_Remove)
 //    OPTION("--in-core-xml",                                 In_Core_XML)
     OPTION("--out-core=",                                   Out_Core_File)
-    OPTION("--out-core-xml",                                Out_Core_XML)
-    OPTION("--out-core",                                    Out_Core_cout)
+    OPTION_ALONE("--out-core-xml",                          Out_Core_XML)
+    OPTION_ALONE("--out-core",                              Out_Core_cout)
 
-    OPTION("--trace",                                       Out_Trace_cout)
+    OPTION_ALONE("--trace",                                 Out_Trace_cout)
 
     OPTION("--in-xmp=",                                     In__PMX_File)
-    OPTION("--in-xmp-remove",                               In__PMX_Remove)
-    OPTION("--in-xmp-xml",                                  In__PMX_XML)
-    OPTION("--out-xmp-xml",                                 Out__PMX_XML)
+    OPTION_ALONE("--in-xmp-remove",                         In__PMX_Remove)
+    OPTION_ALONE("--in-xmp-xml",                            In__PMX_XML)
+    OPTION_ALONE("--out-xmp-xml",                           Out__PMX_XML)
 
     OPTION("--in-axml=",                                    In_aXML_File)
-    OPTION("--in-axml-remove",                              In_aXML_Remove)
-    OPTION("--in-axml-xml",                                 In_aXML_XML)
-    OPTION("--out-axml-xml",                                Out_aXML_XML)
+    OPTION_ALONE("--in-axml-remove",                        In_aXML_Remove)
+    OPTION_ALONE("--in-axml-xml",                           In_aXML_XML)
+    OPTION_ALONE("--out-axml-xml",                          Out_aXML_XML)
 
     OPTION("--in-ixml=",                                    In_iXML_File)
-    OPTION("--in-ixml-remove",                              In_iXML_Remove)
-    OPTION("--in-ixml-xml",                                 In_iXML_XML)
-    OPTION("--out-ixml-xml",                                Out_iXML_XML)
+    OPTION_ALONE("--in-ixml-remove",                        In_iXML_Remove)
+    OPTION_ALONE("--in-ixml-xml",                           In_iXML_XML)
+    OPTION_ALONE("--out-ixml-xml",                          Out_iXML_XML)
 
-    OPTION("--md5-generate",                                MD5_Generate)
-    OPTION("--md5-verify",                                  MD5_Verify)
-    OPTION("--md5-embed-overwrite",                         MD5_Embed_Overwrite)
-    OPTION("--md5-embed",                                   MD5_Embed)
+    OPTION_ALONE("--md5-generate",                          MD5_Generate)
+    OPTION_ALONE("--md5-verify",                            MD5_Verify)
+    OPTION_ALONE("--md5-embed-overwrite",                   MD5_Embed_Overwrite)
+    OPTION_ALONE("--md5-embed",                             MD5_Embed)
     
     //Default
     OPTION("--",                                            Default)
@@ -422,7 +425,7 @@ CL_OPTION(Default)
 {
     //Form : --(Field)=(Value)
     size_t Egal_Pos;
-    if (Argument.size()==2)
+    if (Argument.size()<=2 || Argument[1]!='-') //Not --(Field)=(Value)
         Egal_Pos=string::npos;
     else
         Egal_Pos=Argument.find('=');
