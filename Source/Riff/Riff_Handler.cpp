@@ -467,7 +467,7 @@ bool Riff_Handler::Save()
     }
 
     //Old temporary file
-    if (File::Exists(Chunks->Global->File_Name+".tmp") && !File::Delete(Chunks->Global->File_Name+".tmp"))
+    if (File::Exists(Chunks->Global->File_Name_Real_Get()+".tmp") && !File::Delete(Chunks->Global->File_Name_Real_Get()+".tmp"))
     {
         Errors<<Chunks->Global->File_Name<<": Old temporary file can't be deleted"<<endl;
         PerFile_Error<<"Old temporary file can't be deleted"<<endl;
@@ -483,7 +483,7 @@ bool Riff_Handler::Save()
     {
         Chunks->Global->In.Close();
         Chunks->Global->Out.Close();
-        File::Delete(Chunks->Global->File_Name+".tmp");
+        File::Delete(Chunks->Global->File_Name_Real_Get()+".tmp");
         CriticalSectionLocker CSL(Chunks->Global->CS);
         File_IsCanceled=true;
         Chunks->Global->Canceling=false;

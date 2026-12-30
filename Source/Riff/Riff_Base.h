@@ -241,6 +241,7 @@ public:
         bool                Out_Buffer_WriteAtEnd;
 
         string              File_Name;
+        string              File_Name_Real_Get(); //Links are resolved
         int64u              File_Size;
         string              File_Date;
         std::set<int32u>    UnprocessedChunks;

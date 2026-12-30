@@ -12,9 +12,47 @@
 #include "Riff/Riff_Chunks.h" //Needed for ds64
 #include <iostream>
 #include <cstring>
+#ifndef _WIN32
+    #include <cstdlib>
+    #include <sys/stat.h>
+    #include <unistd.h>
+#endif //_WIN32
 using namespace std;
 using namespace ZenLib;
 //---------------------------------------------------------------------------
+
+//***************************************************************************
+// Helpers
+//***************************************************************************
+
+//---------------------------------------------------------------------------
+string Riff_Base::global::File_Name_Real_Get()
+{
+    #ifndef _WIN32
+        char* Real=realpath(File_Name.c_str(), NULL);
+        if (Real)
+        {
+            string ToReturn(Real);
+            free(Real);
+            return ToReturn;
+        }
+    #endif //_WIN32
+    return File_Name;
+}
+
+//---------------------------------------------------------------------------
+static void File_Attributes_Copy(const string &From, const string &To)
+{
+    #ifndef _WIN32
+        struct stat Stat;
+        if (stat(From.c_str(), &Stat))
+            return;
+        if (chown(To.c_str(), Stat.st_uid, Stat.st_gid))
+            {} //Not always permitted, not blocking
+        if (chmod(To.c_str(), Stat.st_mode&07777))
+            {} //Same
+    #endif //_WIN32
+}
 
 //***************************************************************************
 // chunk class
@@ -768,6 +806,8 @@ void Riff_Base::Write ()
     }
         
     //Initializing
+    string File_Name_Real=Global->File_Name_Real_Get(); //If it is a link, the link must be kept
+    string File_Name_Tmp=File_Name_Real+".tmp";
     if (CloseIn)
     {
         //Real writing
@@ -778,8 +818,9 @@ void Riff_Base::Write ()
     else
     {
         //Real writing
-        if (!Global->Out.Create(Global->File_Name+".tmp", false))
+        if (!Global->Out.Create(File_Name_Tmp, false))
             throw exception_write("Can not create temporary file");
+        File_Attributes_Copy(File_Name_Real, File_Name_Tmp);
     }
     
     //Writing
@@ -806,9 +847,11 @@ void Riff_Base::Write ()
     if (!CloseIn)
     {
         //Renaming files
-        if (!File::Delete(Global->File_Name))
-            throw exception_write("Original file can't be deleted");
-        if (!File::Move(Global->File_Name+".tmp", Global->File_Name))
+        #ifdef _WIN32
+            if (!File::Delete(File_Name_Real))
+                throw exception_write("Original file can't be deleted");
+        #endif //_WIN32 //Else the original file is atomically replaced
+        if (!File::Move(File_Name_Tmp, File_Name_Real))
             throw exception_write("Temporary file can't be renamed");
     }
 
