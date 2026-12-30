@@ -24,6 +24,7 @@
 #include "Riff/Riff_Handler.h"
 #include "TinyXml/tinyxml.h"
 #include <sstream>
+#include <cstring>
 #include <ctime>
 #include <algorithm>
 #ifdef _WIN32
@@ -823,6 +824,13 @@ int Core::Menu_File_Import_Core(const string &FileName)
             throw "--in-core=: error during reading";
         Buffer[Buffer_Offset]='\0';
 
+        //Removing the byte order mark (e.g. a CSV file from a spreadsheet application)
+        if (Buffer_Offset>=3 && Buffer[0]==0xEF && Buffer[1]==0xBB && Buffer[2]==0xBF)
+        {
+            Buffer_Offset-=3;
+            memmove(Buffer, Buffer+3, Buffer_Offset+1);
+        }
+
         //Finding the right line separator
         ZtringListList List;
         size_t CRLF_Pos=0;
@@ -846,15 +854,8 @@ int Core::Menu_File_Import_Core(const string &FileName)
             throw "--in-core=: not a valid file";
 
         //Testing if this is a valid file - Begins with "FileName"
-        if (Buffer_Offset>=8
-         && Buffer[0]=='F'
-         && Buffer[1]=='i'
-         && Buffer[2]=='l'
-         && Buffer[3]=='e'
-         && Buffer[4]=='N'
-         && Buffer[5]=='a'
-         && Buffer[6]=='m'
-         && Buffer[7]=='e')
+        if (!strncmp((const char*)Buffer, "FileName", sizeof("FileName")-1)
+         || !strncmp((const char*)Buffer, "\"FileName\"", sizeof("\"FileName\"")-1))
         {
             //CSV
             //Loading data in an array
