@@ -53,6 +53,20 @@ static Ztring XML_Encode(const Ztring &Value)
     return ToReturn;
 }
 
+//---------------------------------------------------------------------------
+static string XML_Text_Get(TiXmlElement* Element)
+{
+    string ToReturn;
+    for (TiXmlNode* Node=Element->FirstChild(); Node; Node=Node->NextSibling())
+    {
+        if (Node->ToText())
+            ToReturn+=Node->ValueStr();
+        else if (Node->ToElement() && Node->ValueStr()=="br") //Line separator in files from version 1.0.1 and before
+            ToReturn+='\n';
+    }
+    return ToReturn;
+}
+
 //***************************************************************************
 // Constructor/Destructor
 //***************************************************************************
@@ -885,7 +899,12 @@ int Core::Menu_File_Import_Core(const string &FileName)
         )
         {
             TiXmlDocument document(FileName);
-            if (document.LoadFile())
+            bool CondenseWhiteSpace_Save=TiXmlBase::IsWhiteSpaceCondensed();
+            TiXmlBase::SetCondenseWhiteSpace(false); //Values must be kept as is
+            bool IsLoaded=document.LoadFile();
+            TiXmlBase::SetCondenseWhiteSpace(CondenseWhiteSpace_Save);
+            if (!IsLoaded)
+                throw "--in-core=: not a valid file";
             {
 	            TiXmlElement* Root=document.FirstChildElement("conformance_point_document");
 	            if (Root)
@@ -893,16 +912,16 @@ int Core::Menu_File_Import_Core(const string &FileName)
 		            TiXmlElement* File=Root->FirstChildElement("File");
                     while (File)
 	                {
-                        string FileName=File->Attribute("name");
+                        string FileName=File->Attribute("name")?File->Attribute("name"):"";
                         
                         TiXmlElement* Core=File->FirstChildElement("Core");
-		                if (Core)
+		                if (Core && !FileName.empty())
 		                {
 			                TiXmlElement* Element=Core->FirstChildElement();
 			                while (Element)
 			                {
                                 string Field=Element->ValueStr();
-                                string Value=Element->GetText();
+                                string Value=XML_Text_Get(Element);
                                 if (!Field.empty())
                                     In_Core_Add(FileName, Field=="TimeReference_translated"?"TimeReference (translated)":Field.c_str(), Value); 
                                 Element=Element->NextSiblingElement();

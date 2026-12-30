@@ -540,7 +540,6 @@ bool TiXmlBase::StringEqual( const char* p,
 	assert( tag );
 	if ( !p || !*p )
 	{
-		assert( 0 );
 		return false;
 	}
 
