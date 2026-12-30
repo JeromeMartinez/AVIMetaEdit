@@ -376,6 +376,14 @@ class Technical(Base):
             "iXML": "No", "Errors": ""}
         self.assertEqual({k: tech[k] for k in expected}, expected)
 
+    def test_height_from_top_to_bottom(self):
+        """The height is negative if lines are stored from top to bottom."""
+        size = struct.pack("<II", 320, 240)
+        data = make_avi()
+        self.assertEqual(data.count(size), 1)
+        tech = self.tech(self.write(data.replace(size, struct.pack("<Ii", 320, -240))))
+        self.assertEqual((tech["Vid Width"], tech["Vid Height"]), ("320", "240"))
+
     def test_huge_duration(self):
         data = make_avi().replace(struct.pack("<I", 40000), b"\xff\xff\xff\x7f", 1)
         data = data.replace(b"\x10\0\0\0\x19\0\0\0", b"\x10\0\0\0\0\0\x01\0", 1)

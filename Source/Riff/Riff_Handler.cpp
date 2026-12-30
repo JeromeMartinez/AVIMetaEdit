@@ -375,7 +375,7 @@ bool Riff_Handler::Open(const string &FileName)
                                                             if (Chunks->Global->AVI__hdrl_strl_strf[Pos]->Width)
                                                                 MediaInfo_Video_Width+=Ztring().From_Number(Chunks->Global->AVI__hdrl_strl_strf[Pos]->Width);
                                                             if (Chunks->Global->AVI__hdrl_strl_strf[Pos]->Height)
-                                                                MediaInfo_Video_Height+=Ztring().From_Number(Chunks->Global->AVI__hdrl_strl_strf[Pos]->Height);
+                                                                MediaInfo_Video_Height+=Ztring().From_Number(Chunks->Global->AVI__hdrl_strl_strf[Pos]->Height&0x80000000?(0-Chunks->Global->AVI__hdrl_strl_strf[Pos]->Height):Chunks->Global->AVI__hdrl_strl_strf[Pos]->Height); //Negative if lines are from top to bottom
                                                             if (Chunks->Global->AVI__hdrl_strl_strf[Pos]->BitCount)
                                                             {
                                                                 if (Chunks->Global->AVI__hdrl_strl_strf[Pos]->BitCount<16)
