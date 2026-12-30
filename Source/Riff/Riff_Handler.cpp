@@ -429,13 +429,6 @@ bool Riff_Handler::Open(const string &FileName)
 //---------------------------------------------------------------------------
 bool Riff_Handler::Save()
 {
-    Chunks->Global->CS.Enter();
-    Chunks->Global->Progress=(float)0.05;
-    Chunks->Global->CS.Leave();
-    
-    //Init
-    PerFile_Error.str(string());
-
     //Integrity
     if (Chunks==NULL)
     {
@@ -443,12 +436,19 @@ bool Riff_Handler::Save()
         return false;
     }
 
+    Chunks->Global->CS.Enter();
+    Chunks->Global->Progress=(float)0.05;
+    Chunks->Global->CS.Leave();
+    
     //Write only if modified
     if (!IsModified_Get())
     {
         Information<<Chunks->Global->File_Name<<": Nothing to do"<<endl;
-        return false;
+        return false; //Per file errors from the parsing are kept
     }
+
+    //Init
+    PerFile_Error.str(string());
 
     //Modifying the chunks in memory
     for (size_t Fields_Pos=0; Fields_Pos<Fields_Max; Fields_Pos++)
