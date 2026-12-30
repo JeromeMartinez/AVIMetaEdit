@@ -386,7 +386,8 @@ size_t Core::Menu_File_Open_Files_Finish_End()
     {
         CS.Enter();
         Canceled=true;
-        Handler->second.Riff->Cancel();
+        if (Handler!=Handlers.end() && Handler->second.Riff)
+            Handler->second.Riff->Cancel();
         CS.Leave();
 	    while(!IsExited())
 		    Sleep(20);
@@ -396,20 +397,17 @@ size_t Core::Menu_File_Open_Files_Finish_End()
 
     //In case of cancel
     if (Menu_File_Open_Files_File_Pos!=Menu_File_Open_Files_File_Total)
-        for (Handler=Handlers.begin(); Handler!=Handlers.begin(); Handler++) 
+    {
+        for (Handler=Handlers.begin(); Handler!=Handlers.end(); )
         {
-            if (Handler->second.Riff==NULL)
-            {
-                //Removing not parsed files
-                handlers::iterator Handler_ToDelete=Handler;
-                Handler++;
-                Handlers.erase(Handler_ToDelete);
-
-                CriticalSectionLocker CSL(CS);
-                Menu_File_Open_Files_File_Pos--;
-                Menu_File_Open_Files_File_Total--;
-            }
+            handlers::iterator Handler_Current=Handler;
+            Handler++;
+            if (Handler_Current->second.Riff==NULL)
+                Handlers.erase(Handler_Current); //Removing not parsed files
         }
+        Menu_File_Open_Files_File_Total=Handlers.size();
+        Menu_File_Open_Files_File_Pos=Menu_File_Open_Files_File_Total;
+    }
 
     //Batch - Finish
     if (Batch_Enabled)
