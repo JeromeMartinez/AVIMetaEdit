@@ -156,6 +156,8 @@ public:
             chunk_AVI__hdrl_strl_strh()
             {
                 fccType=0;
+                Scale=0;
+                Rate=0;
             }
         };
         struct chunk_AVI__hdrl_strl_strf
@@ -180,10 +182,18 @@ public:
             chunk_AVI__hdrl_strl_strf()
             {
                 //Video
+                Width=0;
+                Height=0;
+                BitCount=0;
                 Compression=0;
+                SizeImage=0;
                 
                 //Audio
                 FormatTag=0;
+                Channels=0;
+                SamplesPerSec=0;
+                AvgBytesPerSec=0;
+                BitsPerSample=0;
 
                 //MD5
                 MD5=NULL;

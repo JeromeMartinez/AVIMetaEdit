@@ -225,6 +225,8 @@ bool Riff_Base::Read_Header (chunk &NewChunk)
     {
         if (Global->In.Position_Get()+4>Chunk.File_In_Position+Chunk.Header.Size()+Chunk.Content.Size)
             throw exception_valid("small");
+        if (NewChunk.Content.Size<4)
+            throw exception_valid("small"); //No place for the list type
         if (Global->In.Read(Temp, 4)<4)
             throw exception_read();
         NewChunk.Header.IsList=true;

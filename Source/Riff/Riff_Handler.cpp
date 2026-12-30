@@ -337,7 +337,9 @@ bool Riff_Handler::Open(const string &FileName)
             MediaInfo_General_Format=__T("AVI (OpenDML)");
         else
             MediaInfo_General_Format=__T("AVI");
-        MediaInfo_General_Duration=Duration_Duration3(float64_int64s(((float64)Chunks->Global->AVI__hdrl_avih->TotalFrames)*Chunks->Global->AVI__hdrl_avih->MicrossecPerFrame/1000));
+        MediaInfo_General_Duration.clear();
+        if (Chunks->Global->AVI__hdrl_avih)
+            MediaInfo_General_Duration=Duration_Duration3(float64_int64s(((float64)Chunks->Global->AVI__hdrl_avih->TotalFrames)*Chunks->Global->AVI__hdrl_avih->MicrossecPerFrame/1000));
         MediaInfo_Video_Format.clear();
         MediaInfo_Video_CodecID.clear();
         MediaInfo_Video_FrameRate.clear();

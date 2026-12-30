@@ -37,7 +37,7 @@ void Riff_AVI__movi___ix::Read_Internal ()
     Get_C4 (ChunkId);
 
     //Integrity
-    if (LongsPerEntry!=(Global->AVI__movi___ix_WithFields[ChunkId]?3:2) || (IndexSubType&0xFE) || IndexType!=0x01 || 24+Entry_Count*(Global->AVI__movi___ix_WithFields[ChunkId]?12:8)>Chunk.Content.Size)
+    if (LongsPerEntry!=(Global->AVI__movi___ix_WithFields[ChunkId]?3:2) || (IndexSubType&0xFE) || IndexType!=0x01 || 24+((int64u)Entry_Count)*(Global->AVI__movi___ix_WithFields[ChunkId]?12:8)>Chunk.Content.Size)
         throw exception_valid("movi___ix form is not supported");
 
     //Parsing
