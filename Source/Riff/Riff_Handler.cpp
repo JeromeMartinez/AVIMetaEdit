@@ -584,17 +584,13 @@ bool Riff_Handler::Set(const string &Field_, const string &Value_, rules Rules)
      && !IsOriginal(Field, Value))
         return false;
 
-    //Setting it
-    bool ToReturn=Set(Field, Value, *chunk_strings_Get(Field), Chunk_Name2_Get(Field), Chunk_Name3_Get(Field)); 
-    
-    //Special cases - After
-    if (ToReturn && Field=="originator")
-    {
-        if (Rules.USNA_Rec && Chunks && Chunks->Global && Chunks->Global->INFO)
-            Set("IARL", Value, Rules); //If INFO is present, IARL is filled with the same value
-    }
+    //Unknown field (e.g. an unknown column in a CSV file)
+    Riff_Base::global::chunk_strings** Chunk_Strings=chunk_strings_Get(Field);
+    if (!Chunk_Strings)
+        return true; //Nothing to do
 
-    return ToReturn;
+    //Setting it
+    return Set(Field, Value, *Chunk_Strings, Chunk_Name2_Get(Field), Chunk_Name3_Get(Field)); 
 }
 
 //---------------------------------------------------------------------------
@@ -622,7 +618,11 @@ bool Riff_Handler::Remove(const string &Field)
         return ToReturn;
     }
 
-    return Set(Field, string(), *chunk_strings_Get(Field), Chunk_Name2_Get(Field), Chunk_Name3_Get(Field)); 
+    Riff_Base::global::chunk_strings** Chunk_Strings=chunk_strings_Get(Field);
+    if (!Chunk_Strings)
+        return false; //Unknown field
+
+    return Set(Field_Get(Field), string(), *Chunk_Strings, Chunk_Name2_Get(Field), Chunk_Name3_Get(Field)); 
 }
 
 //---------------------------------------------------------------------------
