@@ -380,6 +380,8 @@ bool Riff_Handler::Open(const string &FileName)
                                                             {
                                                                 if (Chunks->Global->AVI__hdrl_strl_strf[Pos]->BitCount<16)
                                                                     MediaInfo_Video_BitDepth+=Ztring().From_Number(Chunks->Global->AVI__hdrl_strl_strf[Pos]->BitCount); //Per component?
+                                                                else if (Chunks->Global->AVI__hdrl_strl_strf[Pos]->BitCount==32 && Chunks->Global->AVI__hdrl_strl_strf[Pos]->Compression==0x00000000)
+                                                                    MediaInfo_Video_BitDepth+=Ztring().From_Number(8); //RGB is per pixel with alpha or unused byte, BitDepth is per component
                                                                 else if (Chunks->Global->AVI__hdrl_strl_strf[Pos]->BitCount==16)
                                                                     MediaInfo_Video_BitDepth+=Ztring().From_Number(8); //RGB is per pixel, BitDepth is per component, but data is 16 for YUYV422 8 bits
                                                                 else if ((Chunks->Global->AVI__hdrl_strl_strf[Pos]->BitCount%8)==0)

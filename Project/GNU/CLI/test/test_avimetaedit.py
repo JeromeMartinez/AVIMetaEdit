@@ -384,6 +384,16 @@ class Technical(Base):
         tech = self.tech(self.write(data.replace(size, struct.pack("<Ii", 320, -240))))
         self.assertEqual((tech["Vid Width"], tech["Vid Height"]), ("320", "240"))
 
+    def test_bit_depth(self):
+        header = struct.pack("<HH4s", 1, 24, b"MJPG")
+        data = make_avi()
+        self.assertEqual(data.count(header), 1)
+        for bits, codec, expected in ((8, bytes(4), "8"), (16, b"YUY2", "8"), (24, bytes(4), "8"),
+                                      (32, bytes(4), "8"), (30, b"v210", "30")):
+            with self.subTest(bits=bits, codec=codec):
+                path = self.write(data.replace(header, struct.pack("<HH4s", 1, bits, codec)))
+                self.assertEqual(self.tech(path)["Vid BitDepth"], expected)
+
     def test_huge_duration(self):
         data = make_avi().replace(struct.pack("<I", 40000), b"\xff\xff\xff\x7f", 1)
         data = data.replace(b"\x10\0\0\0\x19\0\0\0", b"\x10\0\0\0\0\0\x01\0", 1)
