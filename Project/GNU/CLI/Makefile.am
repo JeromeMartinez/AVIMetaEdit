@@ -64,3 +64,8 @@ avimetaedit_SOURCES = \
 #avimetaedit_LDFLAGS     = -no-undefined -version-info 0:0:0
 
 INCLUDES = -I../../../Source
+
+EXTRA_DIST = test/avi.py test/test_avimetaedit.py
+
+check-local: avimetaedit$(EXEEXT)
+	PYTHONDONTWRITEBYTECODE=1 AVIMETAEDIT="$(abs_builddir)/avimetaedit$(EXEEXT)" python3 $(srcdir)/test/test_avimetaedit.py
