@@ -13,7 +13,9 @@
 #include "ZenLib/Dir.h"
 #include <iostream>
 #include <cstring>
-#ifndef _WIN32
+#ifdef _WIN32
+    #include <windows.h>
+#else //_WIN32
     #include <cerrno>
     #include <cstdlib>
     #include <fcntl.h>
@@ -912,11 +914,15 @@ void Riff_Base::Write ()
     {
         //Renaming files
         #ifdef _WIN32
-            if (!File::Delete(File_Name_Real))
-                throw exception_write("Original file can't be deleted");
-        #endif //_WIN32 //Else the original file is atomically replaced
-        if (!File::Move(File_Name_Tmp, File_Name_Real))
-            throw exception_write("Temporary file can't be renamed");
+            bool IsReplaced=MoveFileExA(File_Name_Tmp.c_str(), File_Name_Real.c_str(), MOVEFILE_REPLACE_EXISTING)!=0;
+        #else //_WIN32
+            bool IsReplaced=File::Move(File_Name_Tmp, File_Name_Real);
+        #endif //_WIN32
+        if (!IsReplaced)
+        {
+            Write_Cleanup(true); //The original file is untouched
+            throw exception_write("Original file can't be replaced");
+        }
     }
 
     return;
