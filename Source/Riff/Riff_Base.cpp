@@ -349,7 +349,8 @@ bool Riff_Base::CanOverwrite (int64u &File_Out_Position, int64u &SizeToRead, int
             {
                 InsertJunk(Pos, ShouldAddFilling-8);
                 Content_Size+=ShouldAddFilling;
-                File_Out_Position+=ShouldAddFilling;
+                if (Subs[Pos+1]->Subs.empty())
+                    File_Out_Position+=ShouldAddFilling; //Else already counted, it is needed for the position of its subs
                 Subs[Pos]->Chunk.File_Out_Position=Subs[Pos+1]->Chunk.File_Out_Position;
                 Subs[Pos+1]->Chunk.File_Out_Position+=ShouldAddFilling;
                 Pos++;
