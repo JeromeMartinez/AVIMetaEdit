@@ -1183,7 +1183,7 @@ const char* TiXmlElement::ReadValue( const char* p, TiXmlParsingData* data, TiXm
 
 	while ( p && *p )
 	{
-		if ( *p != '<' )
+		if ( *p != '<' || ( !TiXmlBase::IsWhiteSpaceCondensed() && p != pWithWhiteSpace ) )
 		{
 			// Take what we have, make a text element.
 			TiXmlText* textNode = new TiXmlText( "" );
@@ -1205,7 +1205,8 @@ const char* TiXmlElement::ReadValue( const char* p, TiXmlParsingData* data, TiXm
 				p = textNode->Parse( pWithWhiteSpace, data, encoding );
 			}
 
-			if ( !textNode->Blank() )
+			// If the white space is kept, a text with only white space is kept too
+			if ( !TiXmlBase::IsWhiteSpaceCondensed() || !textNode->Blank() )
 				LinkEndChild( textNode );
 			else
 				delete textNode;

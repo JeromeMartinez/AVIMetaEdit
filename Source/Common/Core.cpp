@@ -915,7 +915,12 @@ int Core::Menu_File_Import_Core(const string &FileName)
                         string FileName=File->Attribute("name")?File->Attribute("name"):"";
                         
                         TiXmlElement* Core=File->FirstChildElement("Core");
-		                if (Core && !FileName.empty())
+		                if (Core && Dir::Exists(FileName)) //A directory is refused, else all its files would be modified
+		                {
+		                    StdErr("--in-core=: "+FileName+" is a directory, a file name is expected");
+		                    Errors_Validity_Detected=true;
+		                }
+		                else if (Core && !FileName.empty())
 		                {
 			                TiXmlElement* Element=Core->FirstChildElement();
 			                while (Element)
