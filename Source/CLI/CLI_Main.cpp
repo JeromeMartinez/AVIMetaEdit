@@ -106,6 +106,14 @@ int main(int argc, char* argv[])
     else
         std::cerr<<C.Text_stderr.str()<<std::endl;
 
+    //Output may be redirected to a file
+    std::cout.flush();
+    if (!std::cout)
+    {
+        std::cerr<<"Can not write to the standard output, disk may be full"<<std::endl;
+        return 1;
+    }
+
     return C.Text_stderr.str().empty()?0:1; //Including errors ignored due to --continue-errors
 }
 //---------------------------------------------------------------------------

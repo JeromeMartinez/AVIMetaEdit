@@ -110,6 +110,17 @@ class General(Base):
                 self.assertEqual(self.read(), data)
                 self.assertNotIn("--%s=" % field, self.ok("--help"))
 
+    @unittest.skipUnless(os.path.exists("/dev/full"), "no /dev/full")
+    def test_standard_output_full(self):
+        """The output was incomplete without any error."""
+        path = self.write(make_full())
+        for option in ("--out-tech", "--out-core", "--trace", "--verbose"):
+            with self.subTest(option), open("/dev/full", "w") as full:
+                p = subprocess.run([BINARY, option, path], stdout=full, stderr=subprocess.PIPE, cwd=self.dir,
+                                   env=dict(os.environ, HOME=self.dir), timeout=30)
+                self.assertEqual(p.returncode, 1)
+                self.assertIn(b"standard output", p.stderr)
+
     def test_exit_code(self):
         good, bad = self.write(make_avi(), "1.avi"), self.write(b"bad", "2.avi")
         self.run_cli("--version", code=0)
