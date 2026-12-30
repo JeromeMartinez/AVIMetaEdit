@@ -274,6 +274,7 @@ bool Riff_Handler::Open(const string &FileName)
         if (Chunks->Global->GenerateMD5)
         {
             Ztring MD5_Total;
+            bool IsEmpty=true;
             for (size_t Pos=0; Pos<Chunks->Global->AVI__hdrl_strl_strf.size(); Pos++)
             {
                 Ztring MD5_PerItem;
@@ -285,11 +286,14 @@ bool Riff_Handler::Open(const string &FileName)
                     MD5_PerItem.From_Number(DigestI, 16);
                     while (MD5_PerItem.size()<32)
                         MD5_PerItem.insert(MD5_PerItem.begin(), '0'); //Padding with 0, this must be a 32-byte string
+                    IsEmpty=false;
                 }
-                if (!MD5_Total.empty())
+                if (Pos)
                     MD5_Total+=__T(" / ");
                 MD5_Total+=MD5_PerItem;
             }
+            if (IsEmpty)
+                MD5_Total.clear();
             MD5_Total.MakeLowerCase();
             Chunks->Global->MD5Generated=new Riff_Base::global::chunk_strings;
             Chunks->Global->MD5Generated->Strings["md5generated"]=MD5_Total;

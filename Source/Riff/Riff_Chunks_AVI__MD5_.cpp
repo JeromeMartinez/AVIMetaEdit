@@ -28,6 +28,7 @@ void Riff_AVI__MD5_::Read_Internal ()
     
     //Parsing
     Ztring MD5_Total;
+    bool IsEmpty=true;
     for (size_t Pos=0; Pos<Global->AVI__hdrl_strl_strf.size(); Pos++)
     {
         int128u MD5Stored;
@@ -36,13 +37,20 @@ void Riff_AVI__MD5_::Read_Internal ()
         MD5_PerItem.From_Number(MD5Stored, 16);
         while (MD5_PerItem.size()<32)
             MD5_PerItem.insert(MD5_PerItem.begin(), '0'); //Padding with 0, this must be a 32-byte string
-        if (!MD5_Total.empty())
+        if (MD5_PerItem==Ztring(32, '0'))
+            MD5_PerItem.clear(); //Stream without data, same as in the generated MD5
+        else
+            IsEmpty=false;
+        if (Pos)
             MD5_Total+=__T(" / ");
         MD5_PerItem.MakeLowerCase();
         MD5_Total+=MD5_PerItem;
     }
 
-    Global->MD5Stored=new Riff_Base::global::chunk_strings;
+    if (IsEmpty)
+        MD5_Total.clear();
+
+    delete Global->MD5Stored; Global->MD5Stored=new Riff_Base::global::chunk_strings;
     Global->MD5Stored->Strings["md5stored"]=MD5_Total;
 }
 
@@ -68,9 +76,9 @@ void Riff_AVI__MD5_::Modify_Internal ()
 
     //Creating buffer
     Chunk.Content.Buffer_Offset=0;
-    Chunk.Content.Size=16*Values.size();
+    Chunk.Content.Size=16*max(Values.size(), Global->AVI__hdrl_strl_strf.size()); //Last streams may have no data
     delete[] Chunk.Content.Buffer; Chunk.Content.Buffer=new int8u[Chunk.Content.Size];
-    memset(Chunk.Content.Buffer, '\0', 16);
+    memset(Chunk.Content.Buffer, '\0', Chunk.Content.Size);
 
     //Parsing
     string Message;
