@@ -553,7 +553,7 @@ ZtringList Core::Menu_File_Undo_ListBackupFiles()
 string Core::Menu_File_Undo_ListModifiedFiles(size_t Pos)
 {
     //Retrieving file name
-    if (Pos>BackupFiles.size())
+    if (Pos>=BackupFiles.size())
         return string();    
     Ztring FileName=BackupFiles[Pos];
 
@@ -645,7 +645,7 @@ string Core::Menu_File_Undo_ListModifiedFiles(size_t Pos)
 void Core::Menu_File_Undo_SelectBackupFile(size_t Pos)
 {
     //Integrity
-    if (Pos>BackupFiles.size())
+    if (Pos>=BackupFiles.size())
         return;    
 
     //Backuping
