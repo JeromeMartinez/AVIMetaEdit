@@ -20,6 +20,11 @@
 #include "CLI/CommandLine_Parser.h"
 #include "CLI/CLI_Help.h"
 #include "Common/Core.h"
+#ifdef _WIN32
+    #include <fcntl.h>
+    #include <io.h>
+    #include <stdio.h>
+#endif //_WIN32
 using namespace std;
 //---------------------------------------------------------------------------
 
@@ -87,6 +92,12 @@ int main(int argc, char* argv[])
         std::cerr<<"Correct errors before trying again"<<std::endl;
         return 1;
     }
+
+    #ifdef _WIN32
+        //CSV already has its own line separators, they must not be converted
+        if (C.Out_Tech_cout || C.Out_Core_cout)
+            _setmode(_fileno(stdout), _O_BINARY);
+    #endif //_WIN32
 
     //Technical
     if (C.Out_Tech_cout)
