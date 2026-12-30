@@ -184,6 +184,7 @@ protected:
     File                                Out_Core_CSV_File;
     ZtringList                          Out_Core_CSV_File_Header;
     File                                Out_Core_XML_File;
+    bool IsInput                        (const string &FileName);
     void Batch_Begin                    ();
     void Batch_Finish                   ();
     void Batch_Launch                   (handlers::iterator &Handler);

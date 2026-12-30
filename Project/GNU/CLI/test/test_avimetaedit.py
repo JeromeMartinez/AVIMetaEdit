@@ -249,6 +249,24 @@ class Files(Base):
         self.assertEqual((self.read(), self.read("a.avi.tmp")), (data, b"mine"))
         self.assertEqual(sorted(os.listdir(self.dir)), ["a.avi", "a.avi.tmp"])
 
+    def test_output_is_an_input(self):
+        """The AVI file was replaced by the CSV file."""
+        data = make_full()
+        path = self.write(data)
+        os.symlink("a.avi", self.path("link.avi"))
+        os.link(path, self.path("hard.avi"))
+        for option in ("--out-core=", "--out-tech="):
+            for name in ("a.avi", "./a.avi", path, "link.avi", "hard.avi"):
+                for more in ([], ["--continue-errors"], ["b.avi"]):
+                    with self.subTest(option + name):
+                        self.write(make_avi(), "b.avi")
+                        _, err = self.run_cli(option + name, *more, path, code=1)
+                        self.assertIn("input file", err)
+                        self.assertEqual(self.read(), data)
+        self.write(b"old", "c.csv")
+        self.ok("--out-core=c.csv", path)
+        self.assertNotIn(b"old", self.read("c.csv"))
+
     def test_names(self):
         for name in NAMES:
             with self.subTest(name):

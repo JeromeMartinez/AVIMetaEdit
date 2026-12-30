@@ -31,6 +31,8 @@
     #undef _TEXT
     #undef __TEXT
     #include "shlobj.h"
+#else //_WIN32
+    #include <sys/stat.h>
 #endif //_WIN32
 using namespace ZenLib;
 using namespace std;
@@ -66,6 +68,27 @@ static string XML_Text_Get(TiXmlElement* Element)
             ToReturn+='\n';
     }
     return ToReturn;
+}
+
+//---------------------------------------------------------------------------
+//Whatever is the way it is written (e.g. relative or absolute path, link)
+static bool File_IsSame(const string &FileName1, const string &FileName2)
+{
+    #ifdef _WIN32
+        char Name1[MAX_PATH];
+        char Name2[MAX_PATH];
+        DWORD Size1=GetFullPathNameA(FileName1.c_str(), MAX_PATH, Name1, NULL);
+        DWORD Size2=GetFullPathNameA(FileName2.c_str(), MAX_PATH, Name2, NULL);
+        if (Size1==0 || Size1>=MAX_PATH || Size2==0 || Size2>=MAX_PATH)
+            return FileName1==FileName2;
+        return lstrcmpiA(Name1, Name2)==0;
+    #else //_WIN32
+        struct stat Stat1, Stat2;
+        return stat(FileName1.c_str(), &Stat1)==0
+            && stat(FileName2.c_str(), &Stat2)==0
+            && Stat1.st_dev==Stat2.st_dev
+            && Stat1.st_ino==Stat2.st_ino;
+    #endif //_WIN32
 }
 
 //***************************************************************************
@@ -1229,6 +1252,16 @@ string Core::FileDate_Get (const string &FileName)
 //***************************************************************************
 
 //---------------------------------------------------------------------------
+bool Core::IsInput(const string &FileName)
+{
+    for (handlers::iterator Handler=Handlers.begin(); Handler!=Handlers.end(); Handler++)
+        if (File_IsSame(Handler->first, FileName))
+            return true;
+
+    return false;
+}
+
+//---------------------------------------------------------------------------
 void Core::Batch_Begin()
 {
     //--out-technical-file out-technical-XML preparation
@@ -1243,6 +1276,8 @@ void Core::Batch_Begin()
         {
             try
             {
+                if (IsInput(Out_Tech_CSV_FileName))
+                    throw "--out-Technical-file: this is an input file, it is not replaced";
                 if (!Out_Tech_File.Create(Out_Tech_CSV_FileName))
                     throw "--out-Technical-file: error during file creation";
                 if (!Out_Tech_File.Write(Header))
@@ -1271,6 +1306,8 @@ void Core::Batch_Begin()
             Header+=EOL;
             try
             {
+                if (IsInput(Out_Core_CSV_FileName))
+                    throw "--out-Core-CSV=file: this is an input file, it is not replaced";
                 if (!Out_Core_CSV_File.Create(Out_Core_CSV_FileName))
                     throw "--out-Core-CSV=file: error during file creation";
                 if (!Out_Core_CSV_File.Write(Header))
@@ -1292,6 +1329,8 @@ void Core::Batch_Begin()
             Header+="<conformance_point_document>";Header+=EOL;
             try
             {
+                if (IsInput(Out_Core_XML_FileName))
+                    throw "--out-Core-XML=file: this is an input file, it is not replaced";
                 if (!Out_Core_XML_File.Create(Out_Core_XML_FileName))
                     throw "--out-Core-XML=file: error during file creation";
                 if (!Out_Core_XML_File.Write(Header))
