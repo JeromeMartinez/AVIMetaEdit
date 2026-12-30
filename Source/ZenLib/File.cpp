@@ -608,6 +608,20 @@ size_t File::Write (const Ztring &ToWrite)
     return Write((const int8u*)AnsiString.c_str(), AnsiString.size());
 }
 
+//---------------------------------------------------------------------------
+bool File::Flush ()
+{
+    #ifdef ZENLIB_USEWX
+        return File_Handle!=NULL && ((wxFile*)File_Handle)->Flush();
+    #else //ZENLIB_USEWX
+        #ifdef ZENLIB_STANDARD
+            return File_Handle!=NULL && !((fstream*)File_Handle)->flush().fail();
+        #elif defined WINDOWS
+            return File_Handle!=INVALID_HANDLE_VALUE; //Nothing is kept in memory, see Write()
+        #endif
+    #endif //ZENLIB_USEWX
+}
+
 //***************************************************************************
 // Moving
 //***************************************************************************

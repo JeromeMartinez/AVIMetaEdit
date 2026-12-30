@@ -267,6 +267,24 @@ class Files(Base):
         self.ok("--out-core=c.csv", path)
         self.assertNotIn(b"old", self.read("c.csv"))
 
+    def test_output_file_not_complete(self):
+        """The disk is full: the output files were incomplete without any error."""
+        value = b"<x>" + b"y" * 5000 + b"</x>"
+        data = make_avi(info=[(b"ICMT", b"a" * 5000), (b"IART", b"b" * 5000)],
+                        after_movi=b"".join(chunk(name, value) for name in (b"_PMX", b"aXML", b"iXML")))
+        path = self.write(data)
+
+        def limit_size():
+            signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+            resource.setrlimit(resource.RLIMIT_FSIZE, (300, 300))
+
+        for option in ("--out-core=c.csv", "--out-tech=c.csv", "--out-core-xml",
+                       "--out-XMP-xml", "--out-aXML-xml", "--out-iXML-xml"):
+            with self.subTest(option):
+                _, err = self.run_cli(option, path, code=1, preexec_fn=limit_size)
+                self.assertIn("error during file writing", err)
+                self.assertEqual(self.read(), data)
+
     def test_names(self):
         for name in NAMES:
             with self.subTest(name):

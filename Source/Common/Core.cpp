@@ -71,6 +71,13 @@ static string XML_Text_Get(TiXmlElement* Element)
 }
 
 //---------------------------------------------------------------------------
+//Data may be still in memory, we must be sure that all is written
+static bool File_Write(File &F, const Ztring &ToWrite)
+{
+    return F.Write(ToWrite) && F.Flush();
+}
+
+//---------------------------------------------------------------------------
 //Whatever is the way it is written (e.g. relative or absolute path, link)
 static bool File_IsSame(const string &FileName1, const string &FileName2)
 {
@@ -1280,7 +1287,7 @@ void Core::Batch_Begin()
                     throw "--out-Technical-file: this is an input file, it is not replaced";
                 if (!Out_Tech_File.Create(Out_Tech_CSV_FileName))
                     throw "--out-Technical-file: error during file creation";
-                if (!Out_Tech_File.Write(Header))
+                if (!File_Write(Out_Tech_File, Header))
                     throw "--out-Technical-file: error during file writing";
             }
             catch (const char *Message)
@@ -1310,7 +1317,7 @@ void Core::Batch_Begin()
                     throw "--out-Core-CSV=file: this is an input file, it is not replaced";
                 if (!Out_Core_CSV_File.Create(Out_Core_CSV_FileName))
                     throw "--out-Core-CSV=file: error during file creation";
-                if (!Out_Core_CSV_File.Write(Header))
+                if (!File_Write(Out_Core_CSV_File, Header))
                     throw "--out-Core-CSV=file: error during file writing";
             }
             catch (const char *Message)
@@ -1333,7 +1340,7 @@ void Core::Batch_Begin()
                     throw "--out-Core-XML=file: this is an input file, it is not replaced";
                 if (!Out_Core_XML_File.Create(Out_Core_XML_FileName))
                     throw "--out-Core-XML=file: error during file creation";
-                if (!Out_Core_XML_File.Write(Header))
+                if (!File_Write(Out_Core_XML_File, Header))
                     throw "--out-Core-XML=file: error during file writing";
             }
             catch (const char *Message)
@@ -1364,8 +1371,8 @@ void Core::Batch_Finish()
         Ztring Footer;
         Footer+="</conformance_point_document>";Footer+=EOL;
 
-        if (!Out_Core_XML_File.Write(Footer))
-            throw "--out-Core-XML=file: error during file writing";
+        if (!File_Write(Out_Core_XML_File, Footer))
+            StdErr("--out-Core-XML=file: error during file writing");
 
         Out_Core_XML_File.Close();
     }
@@ -1467,7 +1474,7 @@ void Core::Batch_Launch_Technical(handlers::iterator &Handler)
 
     //Technical chunk (with a Conformance Point Document)
     if (!Out_Tech_CSV_FileName.empty())
-        if (!Out_Tech_File.Write(Technical)) //Saving file part
+        if (!File_Write(Out_Tech_File, Technical)) //Saving file part
         {
             StdErr("--out-technical-file: error during file writing");
             Out_Tech_File.Close();
@@ -1496,7 +1503,7 @@ void Core::Batch_Launch_Technical(handlers::iterator &Handler)
             File F;
             if (!F.Create(Handler->second.Riff->FileName_Get()+".Technical.xml"))
                 throw "--out-technical-XML: error during file creation";
-            if (!F.Write(Content))
+            if (!File_Write(F, Content))
                 throw "--out-technical-XML: error during file writing";
         }
         catch (const char *Message)
@@ -1514,7 +1521,7 @@ void Core::Batch_Launch_Core(handlers::iterator &Handler)
 
     //Core chunk (with a Conformance Point Document)
     if (!Out_Core_CSV_FileName.empty() && (!Batch_IsBackuping || Handler->second.Riff->IsModified_Get())) //If backuping, only if file is modified
-        if (!Out_Core_CSV_File.Write(Core+EOL)) //Saving file part
+        if (!File_Write(Out_Core_CSV_File, Core+EOL)) //Saving file part
         {
             StdErr("--out-Core-CSV=file: error during file writing");
             Out_Core_CSV_File.Close();
@@ -1547,8 +1554,12 @@ void Core::Batch_Launch_Core(handlers::iterator &Handler)
         Content+=" </File>";Content+=EOL;
 
         //Saving file
-        if (!Out_Core_XML_File.Write(Content))
-            throw "--out-Core-XML=file: error during file writing";
+        if (!File_Write(Out_Core_XML_File, Content))
+        {
+            StdErr("--out-Core-XML=file: error during file writing");
+            Out_Core_XML_File.Close();
+            Out_Core_XML_FileName.clear();
+        }
     }
 
     if (Out_Core_XML && Core.find(',')!=string::npos)
@@ -1582,7 +1593,7 @@ void Core::Batch_Launch_Core(handlers::iterator &Handler)
             File F;
             if (!F.Create(Handler->second.Riff->FileName_Get()+".Core.xml"))
                 throw "--out-Core-XML: error during file creation";
-            if (!F.Write(Content))
+            if (!File_Write(F, Content))
                 throw "--out-Core-XML: error during file writing";
         }
         catch (const char *Message)
@@ -1606,7 +1617,7 @@ void Core::Batch_Launch_PMX(handlers::iterator &Handler)
             File F;
             if (!F.Create(Handler->second.Riff->FileName_Get()+".XMP.xml"))
                 throw "--out-XMP-XML: error during file creation";
-            if (!F.Write(Content))
+            if (!File_Write(F, Content))
                 throw "--out-XMP-XML: error during file writing";
         }
         catch (const char *Message)
@@ -1630,7 +1641,7 @@ void Core::Batch_Launch_aXML(handlers::iterator &Handler)
             File F;
             if (!F.Create(Handler->second.Riff->FileName_Get()+".aXML.xml"))
                 throw "--out-aXML-XML: error during file creation";
-            if (!F.Write(Content))
+            if (!File_Write(F, Content))
                 throw "--out-aXML-XML: error during file writing";
         }
         catch (const char *Message)
@@ -1654,7 +1665,7 @@ void Core::Batch_Launch_iXML(handlers::iterator &Handler)
             File F;
             if (!F.Create(Handler->second.Riff->FileName_Get()+".iXML.xml"))
                 throw "--out-iXML-XML: error during file creation";
-            if (!F.Write(Content))
+            if (!File_Write(F, Content))
                 throw "--out-iXML-XML: error during file writing";
         }
         catch (const char *Message)
