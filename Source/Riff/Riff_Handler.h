@@ -128,6 +128,7 @@ private:
     
     //---------------------------------------------------------------------------
     //Helpers - Retrieval of chunks info
+    vector<string> INFO_Others_Get                          (); //INFO items of this file which are not in the default list
     Riff_Base::global::chunk_strings** chunk_strings_Get    (const string &Field);
     string Field_Get                                        (const string &Field);
     int32u Chunk_Name2_Get                                  (const string &Field);

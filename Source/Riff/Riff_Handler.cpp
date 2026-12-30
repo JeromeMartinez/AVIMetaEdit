@@ -434,6 +434,11 @@ bool Riff_Handler::Save()
                 Chunks->Modify(Elements::AVI_, Chunk_Name2_Get(xxxx_Strings[Fields_Pos][Pos]), Chunk_Name3_Get(xxxx_Strings[Fields_Pos][Pos]));
         }
 
+    vector<string> INFO_Others=INFO_Others_Get();
+    for (size_t Pos=0; Pos<INFO_Others.size(); Pos++)
+        if (!IsOriginal(INFO_Others[Pos], Get(INFO_Others[Pos])))
+            Chunks->Modify(Elements::AVI_, Chunk_Name2_Get(INFO_Others[Pos]), Chunk_Name3_Get(INFO_Others[Pos]));
+
     //Opening files
     if (!Chunks->Global->In.Open(Chunks->Global->File_Name))
     {
@@ -493,15 +498,16 @@ bool Riff_Handler::Save()
 //---------------------------------------------------------------------------
 bool Riff_Handler::BackToLastSave()
 {
+    vector<string> Fields=INFO_Others_Get();
     for (size_t Fields_Pos=0; Fields_Pos<Fields_Max; Fields_Pos++)
         for (size_t Pos=0; Pos<xxxx_Strings_Size[Fields_Pos]; Pos++)
+            Fields.push_back(xxxx_Strings[Fields_Pos][Pos]);
+
+    for (size_t Pos=0; Pos<Fields.size(); Pos++)
+        if (!IsOriginal(Fields[Pos], Get(Fields[Pos])))
         {
-            if (!IsOriginal(xxxx_Strings[Fields_Pos][Pos], Get(xxxx_Strings[Fields_Pos][Pos])))
-            {
-                ZtringList HistoryList; HistoryList.Write(History(xxxx_Strings[Fields_Pos][Pos]));
-                if (!HistoryList.empty())
-                    Set(xxxx_Strings[Fields_Pos][Pos], HistoryList[0], rules());
-            }
+            ZtringList HistoryList; HistoryList.Write(History(Fields[Pos]));
+            Set(Fields[Pos], HistoryList.empty()?Ztring():HistoryList[0], rules()); //Empty history means that the field was empty
         }
 
     Chunks->IsModified_Clear();
@@ -605,7 +611,11 @@ bool Riff_Handler::Remove(const string &Field)
             for (size_t Pos=0; Pos<xxxx_Strings_Size[Fields_Pos]; Pos++)
                 if (!Set(Field_Get(xxxx_Strings[Fields_Pos][Pos]), string(), *chunk_strings_Get(xxxx_Strings[Fields_Pos][Pos]), Chunk_Name2_Get(xxxx_Strings[Fields_Pos][Pos]), Chunk_Name3_Get(xxxx_Strings[Fields_Pos][Pos])))
                     ToReturn=false;
-       return ToReturn;
+        vector<string> INFO_Others=INFO_Others_Get();
+        for (size_t Pos=0; Pos<INFO_Others.size(); Pos++)
+            if (!Set(INFO_Others[Pos], string(), *chunk_strings_Get(INFO_Others[Pos]), Chunk_Name2_Get(INFO_Others[Pos]), Chunk_Name3_Get(INFO_Others[Pos])))
+                ToReturn=false;
+        return ToReturn;
     }
 
     return Set(Field, string(), *chunk_strings_Get(Field), Chunk_Name2_Get(Field), Chunk_Name3_Get(Field)); 
@@ -615,7 +625,7 @@ bool Riff_Handler::Remove(const string &Field)
 bool Riff_Handler::IsModified(const string &Field)
 {
     //Special cases
-    if (Field_Get(Field)=="Tdat")
+    if (Field_Get(Field)=="tdat")
     {
         bool ToReturn=false;
         for (size_t Pos=0; Pos<xxxx_Strings_Size[Fields_Tdat]; Pos++)
@@ -628,6 +638,10 @@ bool Riff_Handler::IsModified(const string &Field)
         bool ToReturn=false;
         for (size_t Pos=0; Pos<xxxx_Strings_Size[Fields_Info]; Pos++)
              if (IsModified(xxxx_Strings[Fields_Info][Pos]))
+                 ToReturn=true;
+        vector<string> INFO_Others=INFO_Others_Get();
+        for (size_t Pos=0; Pos<INFO_Others.size(); Pos++)
+             if (IsModified(INFO_Others[Pos]))
                  ToReturn=true;
         return ToReturn;
     }
@@ -1213,6 +1227,10 @@ bool Riff_Handler::IsModified_Get()
         for (size_t Pos=0; Pos<xxxx_Strings_Size[Fields_Pos]; Pos++)
             if (IsModified(xxxx_Strings[Fields_Pos][Pos]))
                 ToReturn=true;
+    vector<string> INFO_Others=INFO_Others_Get();
+    for (size_t Pos=0; Pos<INFO_Others.size(); Pos++)
+        if (IsModified(INFO_Others[Pos]))
+            ToReturn=true;
 
     return ToReturn;
 }
@@ -1421,6 +1439,33 @@ void Riff_Handler::MD5_Verify()
 //***************************************************************************
 // Helpers - Retrieval of chunks info
 //***************************************************************************
+
+//---------------------------------------------------------------------------
+vector<string> Riff_Handler::INFO_Others_Get()
+{
+    vector<string> ToReturn;
+    if (Chunks==NULL || Chunks->Global==NULL || Chunks->Global->INFO==NULL)
+        return ToReturn;
+
+    for (map<string, Ztring>::iterator Item=Chunks->Global->INFO->Strings.begin(); Item!=Chunks->Global->INFO->Strings.end(); Item++)
+    {
+        if (chunk_strings_Get(Item->first)!=&Chunks->Global->INFO
+         || Field_Get(Item->first)!=Item->first
+         || Item->first=="INFO"
+         || Item->first=="bext"
+         || Item->first=="umid")
+            continue; //Not editable (e.g. not 4 characters, not in uppercase, or same name as something else)
+
+        bool IsKnown=false;
+        for (size_t Pos=0; Pos<xxxx_Strings_Size[Fields_Info]; Pos++)
+            if (Item->first==xxxx_Strings[Fields_Info][Pos])
+                IsKnown=true;
+        if (!IsKnown)
+            ToReturn.push_back(Item->first);
+    }
+
+    return ToReturn;
+}
 
 //---------------------------------------------------------------------------
 Riff_Base::global::chunk_strings** Riff_Handler::chunk_strings_Get(const string &Field)
