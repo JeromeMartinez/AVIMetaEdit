@@ -29,10 +29,11 @@ void Riff_AVI__Tdat_rn_A::Read_Internal ()
     //Parsing
     Ztring Value;
     bool IsOk=true;
-    for (Chunk.Content.Buffer_Offset=0; Chunk.Content.Buffer_Offset<Chunk.Content.Size; Chunk.Content.Buffer_Offset++)
-        if (Chunk.Content.Buffer[Chunk.Content.Buffer_Offset]!=0x00
-         && (Chunk.Content.Buffer[Chunk.Content.Buffer_Offset]<'0'
-          || Chunk.Content.Buffer[Chunk.Content.Buffer_Offset]>'9'))
+    size_t Text_Size=(size_t)Chunk.Content.Size;
+    while (Text_Size && Chunk.Content.Buffer[Text_Size-1]==0x00)
+        Text_Size--; //Padding
+    for (Chunk.Content.Buffer_Offset=0; Chunk.Content.Buffer_Offset<Text_Size; Chunk.Content.Buffer_Offset++)
+        if (Chunk.Content.Buffer[Chunk.Content.Buffer_Offset]<0x20 && Chunk.Content.Buffer[Chunk.Content.Buffer_Offset]!='\r' && Chunk.Content.Buffer[Chunk.Content.Buffer_Offset]!='\n' && Chunk.Content.Buffer[Chunk.Content.Buffer_Offset]!='\t') //Not a text
     {
         IsOk=false;
         break;
