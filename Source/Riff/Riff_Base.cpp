@@ -10,10 +10,13 @@
 //---------------------------------------------------------------------------
 #include "Riff/Riff_Base.h"
 #include "Riff/Riff_Chunks.h" //Needed for ds64
+#include "ZenLib/Dir.h"
 #include <iostream>
 #include <cstring>
 #ifndef _WIN32
+    #include <cerrno>
     #include <cstdlib>
+    #include <fcntl.h>
     #include <sys/stat.h>
     #include <unistd.h>
 #endif //_WIN32
@@ -38,6 +41,42 @@ string Riff_Base::global::File_Name_Real_Get()
         }
     #endif //_WIN32
     return File_Name;
+}
+
+//---------------------------------------------------------------------------
+//Create an empty temporary file beside the original file, an existing file is never touched
+static string File_Tmp_Create(const string &File_Name)
+{
+    for (int Pos=0; Pos<1000; Pos++)
+    {
+        string ToReturn=File_Name+".tmp";
+        if (Pos)
+        {
+            ostringstream Number;
+            Number<<Pos;
+            ToReturn+=Number.str();
+        }
+
+        #ifndef _WIN32
+            int Handle=open(ToReturn.c_str(), O_CREAT|O_EXCL|O_WRONLY, 0600); //Rights of the original file are copied later
+            if (Handle!=-1)
+            {
+                close(Handle);
+                return ToReturn;
+            }
+            if (errno!=EEXIST)
+                break;
+        #else //_WIN32
+            if (!File::Exists(ToReturn) && !Dir::Exists(ToReturn))
+            {
+                File F;
+                if (F.Create(ToReturn, false))
+                    return ToReturn;
+            }
+        #endif //_WIN32
+    }
+
+    return string();
 }
 
 //---------------------------------------------------------------------------
@@ -811,7 +850,8 @@ void Riff_Base::Write ()
         
     //Initializing
     string File_Name_Real=Global->File_Name_Real_Get(); //If it is a link, the link must be kept
-    string File_Name_Tmp=File_Name_Real+".tmp";
+    string &File_Name_Tmp=Global->File_Name_Tmp;
+    File_Name_Tmp.clear();
     if (CloseIn)
     {
         //Real writing
@@ -822,8 +862,14 @@ void Riff_Base::Write ()
     else
     {
         //Real writing
-        if (!Global->Out.Create(File_Name_Tmp, false))
+        File_Name_Tmp=File_Tmp_Create(File_Name_Real);
+        if (File_Name_Tmp.empty())
             throw exception_write("Can not create temporary file");
+        if (!Global->Out.Create(File_Name_Tmp))
+        {
+            Write_Cleanup(true);
+            throw exception_write("Can not create temporary file");
+        }
         File_Attributes_Copy(File_Name_Real, File_Name_Tmp);
     }
     
@@ -882,7 +928,7 @@ void Riff_Base::Write_Cleanup (bool DeleteTemporaryFile)
     Global->In.Close();
     Global->Out.Close();
     if (DeleteTemporaryFile)
-        File::Delete(Global->File_Name_Real_Get()+".tmp"); //The original file is untouched
+        File::Delete(Global->File_Name_Tmp); //The original file is untouched
 }
 
 //---------------------------------------------------------------------------

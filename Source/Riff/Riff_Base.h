@@ -242,6 +242,7 @@ public:
 
         string              File_Name;
         string              File_Name_Real_Get(); //Links are resolved
+        string              File_Name_Tmp; //Temporary file, only if it is created by us
         int64u              File_Size;
         string              File_Date;
         std::set<int32u>    UnprocessedChunks;
