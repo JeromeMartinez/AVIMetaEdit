@@ -105,6 +105,10 @@ std::string Help()
     ToDisplay<<"--MD5-Embed             Embed MD5 for video and audio data"<<std::endl;
     ToDisplay<<"--MD5-Embed-Overwrite   Embed MD5 for video and audio data - Allow overwriting"<<std::endl;
     ToDisplay<<""<<std::endl;
+    ToDisplay<<"*******************************************************************************"<<std::endl;
+    ToDisplay<<""<<std::endl;
+    ToDisplay<<"Exit status: 0 if OK, 1 if there is an error (even with --continue-errors)"<<std::endl;
+    ToDisplay<<""<<std::endl;
 
     return ToDisplay.str();
 }

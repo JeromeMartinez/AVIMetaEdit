@@ -64,7 +64,7 @@ int main(int argc, char* argv[])
             //Errors
             std::cerr<<C.Text_stderr.str()<<std::endl;
             std::cerr<<"Correct errors before trying again"<<std::endl;
-            return 0; //Stopping on error is requested
+            return 1; //Stopping on error is requested
         }
     for (size_t Pos=0; Pos<Files.size(); Pos++)
         C.Menu_File_Open_Files_Continue(Files[Pos]);
@@ -72,8 +72,10 @@ int main(int argc, char* argv[])
     //If no filenames (and no options with filenames)
     if (C.Menu_File_Open_Files_Open_Get()==0)
     {
+        if (!C.Text_stderr.str().empty())
+            std::cerr<<C.Text_stderr.str()<<std::endl;
         std::cout<<Help_Nothing();
-        return 0;
+        return 1;
     }
 
     //Batch
@@ -83,7 +85,7 @@ int main(int argc, char* argv[])
         //Errors
         std::cerr<<C.Text_stderr.str()<<std::endl;
         std::cerr<<"Correct errors before trying again"<<std::endl;
-        return 0;
+        return 1;
     }
 
     //Technical
@@ -104,7 +106,7 @@ int main(int argc, char* argv[])
     else
         std::cerr<<C.Text_stderr.str()<<std::endl;
 
-    return 0;
+    return C.Text_stderr.str().empty()?0:1; //Including errors ignored due to --continue-errors
 }
 //---------------------------------------------------------------------------
 

@@ -429,7 +429,7 @@ CL_OPTION(Default)
     if (Egal_Pos==string::npos)
     {
         std::cout<<Argument<<" is unknown"<<std::endl;
-        return 0;
+        return 1;
     }
         
     Ztring Field(Argument, 2, Egal_Pos-2); Field.MakeLowerCase();
@@ -440,7 +440,7 @@ CL_OPTION(Default)
       || Field=="bext" || Field=="umid" || Field=="tdat" || Field=="info")) //Not an INFO sub-chunk
     {
         std::cout<<Argument<<" is unknown"<<std::endl;
-        return 0;
+        return 1;
     }
 
     string Value=string(Argument, Egal_Pos+1, std::string::npos);
