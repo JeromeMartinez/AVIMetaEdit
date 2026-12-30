@@ -334,10 +334,12 @@ void ZtringListList::Write(const Ztring &ToWrite)
                     break;
                 }
             }
+            if (IsQuote && !q && y<size() && x<operator[](y).size() && !operator[](y)[x].empty())
+                IsQuote=false; //Not at the beginning of the item, this is a normal character
             if (IsQuote)
             {
                 //Double quote
-                if (i+Quote_Size*2<=l)
+                if (q && i+Quote_Size*2<=l)
                 {
                     IsQuote=false;
                     for (size_t j=0; j<Quote_Size; j++)
@@ -349,7 +351,7 @@ void ZtringListList::Write(const Ztring &ToWrite)
                         }
                     }
                     if (!IsQuote)
-                        i++; // 2 quote chars transformed to one unique quote
+                        i+=Quote_Size; // 2 quote chars transformed to one unique quote
                 }
                 if (IsQuote)
                 {

@@ -214,32 +214,26 @@ void ZtringList::Write(const Ztring &ToWrite)
         //Searching quotes
         if (ToWrite[PosC]==Quote[0])
         {
-            size_t Pos_End=PosC+1;
-            while (Pos_End<ToWrite.size())
+            C1.clear();
+            PosC++;
+            while (PosC<ToWrite.size())
             {
-                if (ToWrite[Pos_End]==Quote[0] && Pos_End+1<ToWrite.size() && ToWrite[Pos_End+1]==Quote[0])
-                    Pos_End+=2; //Double quote, skipping
-                else
+                if (ToWrite[PosC]==Quote[0])
                 {
-                    if (ToWrite[Pos_End]==Quote[0])
-                        break;
-                    Pos_End++;
+                    PosC++;
+                    if (PosC>=ToWrite.size() || ToWrite[PosC]!=Quote[0])
+                        break; //End of the quoted part, else double quote is transformed to one unique quote
                 }
+                C1+=ToWrite[PosC];
+                PosC++;
             }
-            C1=ToWrite.substr(PosC+Quote.size(), Pos_End-PosC);
-            PosC+=C1.size()+Quote.size();
-            if (C1.size()>0 && C1[C1.size()-1]==Quote[0])
-            {
-                C1.resize(C1.size()-1);
-                PosC+=Quote.size();
-            }
+            PosC+=Separator[0].size();
         }
         else //Normal
         {
             C1=ToWrite.SubString(tstring(), Separator[0], PosC, Ztring_AddLastItem);
             PosC+=C1.size()+Separator[0].size();
         }
-        C1.FindAndReplace(Quote+Quote, Quote, 0, Ztring_Recursive);
         if (size()<Max[0])
             push_back(C1);
         if (PosC>=ToWrite.size())
