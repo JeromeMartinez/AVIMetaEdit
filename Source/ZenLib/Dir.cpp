@@ -187,6 +187,9 @@ ZtringList Dir::GetAllFileNames(const Ztring &Dir_Name_, dirlist_t Options)
             ToReturn.push_back(Liste[Pos].c_str());
     #else //ZENLIB_USEWX
         #ifdef WINDOWS
+            //Both separators are accepted, only one is handled below
+            Dir_Name.FindAndReplace(__T("/"), __T("\\"), 0, Ztring_Recursive);
+
             //Is a dir?
             if (Exists(Dir_Name))
                 Dir_Name+=__T("\\*");

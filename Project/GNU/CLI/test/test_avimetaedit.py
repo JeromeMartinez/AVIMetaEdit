@@ -698,6 +698,21 @@ class CoreDocuments(Base):
                 self.ok("--in-core=" + self.path("c.csv"))
                 self.assertEqual(self.avi().info, {b"ICMT": b"1", b"ISFT": b"3"})
 
+    def test_csv_separators_in_path(self):
+        """Only the first separator was converted in a path from another system."""
+        os.makedirs(self.path("d/e/f"))
+        for name in ("d\\e\\f\\1.avi", "d/e/f/1.avi", "d\\e/f\\1.avi", "d\\e\\f\\*.avi"):
+            with self.subTest(name):
+                self.write(make_avi(), "d/e/f/1.avi")
+                self.write(("FileName,ICMT\n%s,x\n" % name).encode(), "c.csv")
+                self.ok("--in-core=c.csv")
+                self.assertEqual(self.avi("d/e/f/1.avi").info, {b"ICMT": b"x"})
+        self.write(make_avi(info=[(b"ICMT", b"x")]), "d/a\\b.avi")
+        self.ok("--out-core=c.csv", "d/a\\b.avi")
+        self.ok("--in-core-remove", "d/a\\b.avi")
+        self.ok("--in-core=c.csv")
+        self.assertEqual(self.avi("d/a\\b.avi").info, {b"ICMT": b"x"})
+
     def test_csv_unknown_column(self):
         path = self.write(make_avi())
         self.write(("FileName,Description,UMID,INFO,ICMT,\n%s,x,x,x,y,\n" % path).encode(), "c.csv")

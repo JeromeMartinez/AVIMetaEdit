@@ -907,9 +907,10 @@ int Core::Menu_File_Import_Core(const string &FileName)
                 {
                     //Adapting file names
                     #ifdef _WIN32
-                        List[File_Pos][0].FindAndReplace("/", "\\");
+                        List[File_Pos][0].FindAndReplace("/", "\\", 0, Ztring_Recursive);
                     #else
-                        List[File_Pos][0].FindAndReplace("\\", "/");
+                        if (!File::Exists(List[File_Pos][0])) //"\\" is permitted in a file name
+                            List[File_Pos][0].FindAndReplace("\\", "/", 0, Ztring_Recursive);
                     #endif
                     
                     //A directory is refused, else all its files would be modified
