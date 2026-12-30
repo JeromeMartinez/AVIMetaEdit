@@ -320,6 +320,32 @@ float Core::Menu_File_Open_Files_Finish_Middle ()
 
         bool IsModified_Old=Handler->second.Riff->IsModified_Get();
 
+        //Removal, before the new values and only once
+        if (Handler->second.In_Core_Remove)
+        {
+            Handler->second.Riff->Remove("core");
+            Handler->second.In_Core_Remove=false;
+            StdAll(Handler);
+        }
+        if (Handler->second.In__PMX_Remove)
+        {
+            Handler->second.Riff->Remove("xmp");
+            Handler->second.In__PMX_Remove=false;
+            StdAll(Handler);
+        }
+        if (Handler->second.In_aXML_Remove)
+        {
+            Handler->second.Riff->Remove("axml");
+            Handler->second.In_aXML_Remove=false;
+            StdAll(Handler);
+        }
+        if (Handler->second.In_iXML_Remove)
+        {
+            Handler->second.Riff->Remove("ixml");
+            Handler->second.In_iXML_Remove=false;
+            StdAll(Handler);
+        }
+
         //Modifying file with --xxx values
         if (!Handler->second.In_Core.empty())
         {
@@ -328,11 +354,6 @@ float Core::Menu_File_Open_Files_Finish_Middle ()
                 Handler->second.Riff->Set(In_Core_Item->first, In_Core_Item->second, Rules);
                 StdAll(Handler);
             }
-        }
-        else if (Handler->second.In_Core_Remove)
-        {
-            Handler->second.Riff->Remove("core");
-            StdAll(Handler);
         }
         if (!Handler->second.In__PMX_FileName.empty())
         {
@@ -344,11 +365,6 @@ float Core::Menu_File_Open_Files_Finish_Middle ()
         {
             string File_Name("file://"+Handler->first+".XMP.xml");
             Handler->second.Riff->Set("xmp", File_Name, Rules);
-            StdAll(Handler);
-        }
-        else if (Handler->second.In__PMX_Remove)
-        {
-            Handler->second.Riff->Remove("xmp");
             StdAll(Handler);
         }
         if (!Handler->second.In_aXML_FileName.empty())
@@ -363,11 +379,6 @@ float Core::Menu_File_Open_Files_Finish_Middle ()
             Handler->second.Riff->Set("axml", File_Name, Rules);
             StdAll(Handler);
         }
-        else if (Handler->second.In_aXML_Remove)
-        {
-            Handler->second.Riff->Remove("axml");
-            StdAll(Handler);
-        }
         if (!Handler->second.In_iXML_FileName.empty())
         {
             string File_Name("file://"+Handler->second.In_iXML_FileName);
@@ -378,11 +389,6 @@ float Core::Menu_File_Open_Files_Finish_Middle ()
         {
             string File_Name("file://"+Handler->first+".iXML.xml");
             Handler->second.Riff->Set("ixml", File_Name, Rules);
-            StdAll(Handler);
-        }
-        else if (Handler->second.In_iXML_Remove)
-        {
-            Handler->second.Riff->Remove("ixml");
             StdAll(Handler);
         }
 

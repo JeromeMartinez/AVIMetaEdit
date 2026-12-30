@@ -483,6 +483,25 @@ class CoreFields(Base):
             self.assertEqual(self.avi().info, {b"ICMT": "\u00e9\u20ac".encode()})
             self.assertIn("\u00e9\u20ac", self.ok("--out-core", path, env={"LC_ALL": locale}))
 
+    def test_remove_then_set(self):
+        """--in-core-remove was silently ignored if there was also a value to set."""
+        data = make_avi(info=[(b"ICMT", b"a"), (b"IART", b"b"), (b"IXYZ", b"c")],
+                        tdat=[(b"rn_A", b"1".ljust(40, b"\0"))], after_movi=chunk(b"_PMX", XML))
+        for args in (["--in-core-remove", "--ICMT=z"], ["--ICMT=z", "--in-core-remove"]):
+            self.ok(*args, self.write(data))
+            avi = self.avi()
+            self.assertEqual((avi.info, avi.tdat, avi.other), ({b"ICMT": b"z"}, {}, {b"_PMX": XML}))
+        with open(self.path("c.csv"), "w") as f:
+            f.write("FileName,ICMT\r\n%s,z\r\n" % self.path())
+        self.write(data)
+        self.ok("--in-core-remove", "--in-core=" + self.path("c.csv"))
+        self.assertEqual((self.avi().info, self.avi().tdat), ({b"ICMT": b"z"}, {}))
+        self.ok("--in-XMP-remove", "--xmp=<new/>", self.write(data))
+        self.assertEqual(self.avi().other, {b"_PMX": b"<new/>"})
+        self.write(make_avi())
+        self.ok("--reject-overwrite", "--in-core-remove", "--in-core=" + self.path("c.csv"))
+        self.assertEqual(self.avi().info, {b"ICMT": b"z"})
+
     def test_case_of_options(self):
         self.ok("--icmt=x", "--RN_a=3", "--XmP=<a/>", self.write(make_avi()))
         avi = self.avi()
