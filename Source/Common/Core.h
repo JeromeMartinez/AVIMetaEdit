@@ -101,7 +101,6 @@ public:
     bool                                VerifyMD5;
     bool                                EmbedMD5;
     bool                                EmbedMD5_AuthorizeOverWritting;
-    int8u                               Bext_DefaultVersion;
     bool                                Simulation_Enabled;
     bool                                Out_Tech_cout;
     string                              Out_Tech_CSV_FileName;

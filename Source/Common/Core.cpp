@@ -87,7 +87,6 @@ Core::Core()
     VerifyMD5=false;
     EmbedMD5=false;
     EmbedMD5_AuthorizeOverWritting=false;
-    Bext_DefaultVersion=0;
     Simulation_Enabled=false;
 
     Out_Tech_cout=false;
@@ -686,7 +685,6 @@ void Core::Menu_File_Undo_SelectBackupFile(size_t Pos)
     Rules.AVI_Req=false;
     Rules.AVI_Rec=false;
     Rules.CodingHistory_Rec=false;
-    Rules.OriginatorReference_Rec=false;
     Rules.INFO_Req=false;
     Rules.INFO_Rec=false;
     Rules.USNA_Rec=false;
@@ -801,10 +799,10 @@ int Core::Menu_File_Import_Core(const string &FileName)
     try
     {
         //Checking if file exists
-        File In_Bext_File;
-        if (!In_Bext_File.Open(FileName))
+        File In_Core_File;
+        if (!In_Core_File.Open(FileName))
             throw "--in-core=: file does not exist";
-        int64u File_Size=In_Bext_File.Size_Get();
+        int64u File_Size=In_Core_File.Size_Get();
         if (File_Size>((size_t)-1)-1)
             throw "--in-core=: file is too big, it can not be loaded";
 
@@ -815,7 +813,7 @@ int Core::Menu_File_Import_Core(const string &FileName)
         //Reading the file
         while(Buffer_Offset<File_Size)
         {
-            size_t BytesRead=In_Bext_File.Read(Buffer+Buffer_Offset, (size_t)File_Size-Buffer_Offset);
+            size_t BytesRead=In_Core_File.Read(Buffer+Buffer_Offset, (size_t)File_Size-Buffer_Offset);
             if (BytesRead==0)
                 break; //Read is finished
             Buffer_Offset+=BytesRead;
@@ -937,7 +935,7 @@ int Core::Menu_File_Import_Core(const string &FileName)
                                 string Field=Element->ValueStr();
                                 string Value=XML_Text_Get(Element);
                                 if (!Field.empty())
-                                    In_Core_Add(FileName, Field=="TimeReference_translated"?"TimeReference (translated)":Field.c_str(), Value); 
+                                    In_Core_Add(FileName, Field, Value); 
                                 Element=Element->NextSiblingElement();
                             }
                         }
@@ -1107,7 +1105,6 @@ bool Core::Set (const string &FileName, const string &Field, const string &Value
     {
         StdClear(Handler);
         bool IsModified_Old=IsModified_Get(FileName);
-        Handler->second.Riff->Bext_DefaultVersion=Bext_DefaultVersion;
         if (!Handler->second.Riff->Set(Field, Value, Rules))
             return false;
         bool IsModified_New=IsModified_Get(FileName);
@@ -1399,7 +1396,7 @@ void Core::Batch_Launch(handlers::iterator &Handler)
     if (!Out_Tech_CSV_FileName.empty() || Out_Tech_XML)
         Batch_Launch_Technical(Handler);
 
-    //Bext chunk
+    //Core
     if (!Out_Core_CSV_FileName.empty() || !Out_Core_XML_FileName.empty() || Out_Core_XML)
         Batch_Launch_Core(Handler);
 
@@ -1657,7 +1654,6 @@ void Core::Options_Update(handlers::iterator &Handler)
         Handler->second.Riff->VerifyMD5=VerifyMD5;
         Handler->second.Riff->EmbedMD5=EmbedMD5;
         Handler->second.Riff->EmbedMD5_AuthorizeOverWritting=EmbedMD5_AuthorizeOverWritting;
-        Handler->second.Riff->Bext_DefaultVersion=Bext_DefaultVersion;
 
         bool IsModified_Old=Handler->second.Riff->IsModified_Get();
 

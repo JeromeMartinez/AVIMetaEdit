@@ -328,17 +328,8 @@ bool GUI_Main_Technical_Table::Fill_Enabled (const string &FileName, const strin
     if (Field!="XMP"
      && Field!="aXML"
      && Field!="iXML"
-     && Field!="bext"
      && !(Field=="MD5Stored" && (Value.empty() || C->EmbedMD5_AuthorizeOverWritting)))
         return false;
-
-    if (Field=="bext")
-    {
-        if (C->Get(FileName, "LoudnessValue").empty() && C->Get(FileName, "LoudnessRange").empty() && C->Get(FileName, "MaxTruePeakLevel").empty() && C->Get(FileName, "MaxMomentaryLoudness").empty() && C->Get(FileName, "MaxShortTermLoudness").empty())
-            return !C->Overwrite_Reject && Value!="No";
-        else
-            return false;
-    }
 
     if (!C->Overwrite_Reject)
         return true;

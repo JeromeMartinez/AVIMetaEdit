@@ -56,34 +56,6 @@ GUI_Main_xxxx_DateDialog::GUI_Main_xxxx_DateDialog(Core* _C, const std::string &
     connect(Dialog, SIGNAL(accepted()), this, SLOT(OnAccept()));
     connect(Dialog, SIGNAL(rejected()), this, SLOT(reject()));
     Date=NULL;
-    if (Field=="OriginationDate")
-    {
-        QString DateQ=QString().fromUtf8(ZenLib::Ztring(C->FileDate_Get(FileName)).To_Local().c_str());
-        if (DateQ.size()>10)
-        {
-            DateQ.truncate(10);
-            DateQ.insert(0, "&Set date to "); //If you change this, change the DateDialog button click text too
-            Date=new QPushButton(DateQ);
-            Dialog->addButton(Date, QDialogButtonBox::ResetRole);
-            connect(Date, SIGNAL(clicked()), this, SLOT(OnMenu_Date()));
-        }
-        else
-            Date=NULL;
-    }
-    if (Field=="OriginationTime")
-    {
-        QString TimeQ=QString().fromUtf8(ZenLib::Ztring(C->FileDate_Get(FileName)).To_Local().c_str());
-        if (TimeQ.size()>10+1+8)
-        {
-            TimeQ.remove(0, 10+1);
-            TimeQ.remove(8, 4);
-            TimeQ.insert(0, "&Set time to "); //If you change this, change the DateDialog button click text too
-            Date=new QPushButton(TimeQ);
-            Dialog->addButton(Date, QDialogButtonBox::ResetRole);
-            connect(Date, SIGNAL(clicked()), this, SLOT(OnMenu_Date()));
-        }
-    }
-
     if (Field=="IDIT")
     {
         QString DateQ=QString().fromUtf8(ZenLib::Ztring(C->FileDate_Get(FileName)).To_Local().c_str());
@@ -106,24 +78,19 @@ GUI_Main_xxxx_DateDialog::GUI_Main_xxxx_DateDialog(Core* _C, const std::string &
     TextEdit=new QTextEdit(this);
     connect(TextEdit, SIGNAL(textChanged()), this, SLOT(OnTextChanged()));
     TimeEdit=new QTimeEdit(this);
-    TimeEdit->setVisible(Field=="OriginationTime");
+    TimeEdit->setVisible(false);
     TimeEdit->setDisplayFormat("hh:mm:ss");
     connect(TimeEdit, SIGNAL(timeChanged (const QTime&)), this, SLOT(OnCalendar_Changed()));
     Central_Calendar=new QWidget(this);
     Central_Calendar_Layout=new QGridLayout();
-    if (Field=="OriginationDate" || Field=="ICRD" || Field=="IDIT")
+    if (Field=="ICRD" || Field=="IDIT")
     {
         Calendar=new QCalendarWidget(this);
         connect(Calendar, SIGNAL(selectionChanged()), this, SLOT(OnCalendar_Changed()));
         Central_Calendar_Layout->addWidget(Calendar, 0, 0, 1, 2);
-        if (Field=="OriginationDate")
-            TimeEdit_Activated=NULL;
-        else
-        {
-            TimeEdit_Activated=new QCheckBox(tr("With time"), this);
-            connect(TimeEdit_Activated, SIGNAL(stateChanged (int)), this, SLOT(OnTimeActivatedChanged(int)));
-            Central_Calendar_Layout->addWidget(TimeEdit_Activated, 1, 0);
-        }
+        TimeEdit_Activated=new QCheckBox(tr("With time"), this);
+        connect(TimeEdit_Activated, SIGNAL(stateChanged (int)), this, SLOT(OnTimeActivatedChanged(int)));
+        Central_Calendar_Layout->addWidget(TimeEdit_Activated, 1, 0);
     }
     else
     {
@@ -140,7 +107,7 @@ GUI_Main_xxxx_DateDialog::GUI_Main_xxxx_DateDialog(Core* _C, const std::string &
 
     QVBoxLayout* L=new QVBoxLayout();
     Central=new QTabWidget(this);
-    Central->addTab(Central_Calendar, (Field=="OriginationDate" || Field=="OriginationTime")?tr("AVI (EBU Tech 3285) Recommandation"):tr("INFO (Microsoft definition) requirements"));
+    Central->addTab(Central_Calendar, tr("INFO (Microsoft definition) requirements"));
     Central->addTab(TextEdit, tr("Free text"));
     connect(Central, SIGNAL(currentChanged (int)), this, SLOT(OnCurrentChanged(int)));
     L->addWidget(Central);
@@ -153,7 +120,7 @@ GUI_Main_xxxx_DateDialog::GUI_Main_xxxx_DateDialog(Core* _C, const std::string &
     string ValueS=C->Get(FileName, Field);
     TextEdit->setPlainText(ValueS.c_str());
     if (C->IsValid(FileName, Field, ValueS)
-     && (ValueS.empty() || ValueS.size()==(Field=="OriginationDate" || Field=="ICRD")?10:8 || (Field=="IDIT" && ValueS.size()==24))
+     && (ValueS.empty() || ValueS.size()==(Field=="ICRD")?10:8 || (Field=="IDIT" && ValueS.size()==24))
      && (ValueS.empty() || QDate::fromString(ValueS.c_str(), Qt::ISODate)!=QDate()) || (Field=="IDIT"))
         OnMenu_Calendar();
     else
@@ -274,10 +241,6 @@ void GUI_Main_xxxx_DateDialog::OnMenu_Date()
         Calendar->setSelectedDate(QDate(Year, Month, Day));
         TimeEdit->setTime(QTime(Hours, Minutes, Seconds));
     }
-    else if (Date->text().contains("date"))
-        Calendar->setSelectedDate(QDate::fromString(Date->text().replace("&Set date to ", ""), Qt::ISODate)); //If you change this, change the creation text too
-    else if (Date->text().contains("time"))
-        TimeEdit->setTime(QTime::fromString(Date->text().replace("&Set time to ", ""), Qt::ISODate)); //If you change this, change the creation text too
     OnCalendar_Changed();
 }
 
@@ -315,25 +278,14 @@ void GUI_Main_xxxx_DateDialog::OnMenu_Calendar ()
             Calendar->setSelectedDate(QDate::fromString(PlainText, Qt::ISODate));
     }
     Ztring Value=PlainText.toLocal8Bit().data();
-    if ((Field=="OriginationDate" || Field=="OriginationTime" || Field=="IDIT"))
+    if (Field=="IDIT")
     {
-        if (Field=="OriginationDate")
-            TimeEdit->setVisible(false);
-        else if (Field=="IDIT")
+        if (Value.size()==24)
         {
-            if (Value.size()==24)
-            {
-                int Hours  =(Value[11]-'0')*10+(Value[12]-'0');
-                int Minutes=(Value[14]-'0')*10+(Value[15]-'0');
-                int Seconds=(Value[17]-'0')*10+(Value[18]-'0');
-                TimeEdit->setTime(QTime(Hours, Minutes, Seconds));
-            }
-        }
-        else
-        {
-            TimeEdit->setVisible(true);
-            if (TimeEdit_Activated) TimeEdit_Activated->setChecked(true);
-            TimeEdit->setTime(QTime::fromString(PlainText, Qt::ISODate));
+            int Hours  =(Value[11]-'0')*10+(Value[12]-'0');
+            int Minutes=(Value[14]-'0')*10+(Value[15]-'0');
+            int Seconds=(Value[17]-'0')*10+(Value[18]-'0');
+            TimeEdit->setTime(QTime(Hours, Minutes, Seconds));
         }
     }
     else if (Value.size()<10

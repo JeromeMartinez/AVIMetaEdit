@@ -111,7 +111,6 @@ options Groups[Group_Max]=
             {"Rules_AVI_Req", "AVI (New Multimedia Data Types and Data Techniques v3.0 + OpenDML v1.02) requirements", Type_CheckBox, true},
             {"Rules_AVI_Rec", "AVI (New Multimedia Data Types and Data Techniques v3.0 + OpenDML v1.02) recommendations", Type_CheckBox, false},
             //{"Rules_CodingHistory_Rec", "AVI CodingHistory (EBU Tech R98-1999) recommendations", Type_CheckBox, false},
-            //{"Rules_OriginatorReference_Rec", "AVI OriginatorReference (EBU R99-1999) recommendations", Type_CheckBox, false},
             {"Rules_INFO_Req", "INFO (Microsoft definition) requirements", Type_CheckBox, true},
             {"Rules_INFO_Rec", "INFO (Microsoft definition) recommendations", Type_CheckBox, false},
             {"Rules_USNA_Rec", "U.S. National Archives recommandations", Type_CheckBox, false},
@@ -362,20 +361,6 @@ void GUI_Preferences::OnLoad()
         Extra_LogFile_Activated->setEnabled(true);
     }
     Main->LogFile_Set(Extra_LogFile_Activated->text().toLocal8Bit().data());
-    if (Config("Extra_Bext_DefaultVersion").empty())
-    {
-        Extra_Bext_DefaultVersion->setCurrentIndex(0);
-    }
-    else
-    {
-        int8u DefaultVersion=Config("Extra_Bext_DefaultVersion").To_int8u();
-        if (DefaultVersion<=1)
-            Extra_Bext_DefaultVersion->setCurrentIndex(DefaultVersion);
-        else
-            Extra_Bext_DefaultVersion->setCurrentIndex(0);
-    }
-    Main->Bext_DefaultVersion_Set(Extra_Bext_DefaultVersion->currentIndex());
-    Extra_Bext_Toggle->setChecked(Config("Extra_Bext_Toggle").To_int8u()?true:false);
 
     close();
 }
@@ -432,26 +417,6 @@ void GUI_Preferences::OnSave()
         Content+=EOL;
         Prefs.Write(Content);
         Main->LogFile_Set(Extra_LogFile_Activated->text().toLocal8Bit().data());
-    }
-    {
-        Ztring Content;
-        Content+="Extra_Bext_DefaultVersion";
-        Content+=" = ";
-        Ztring Data=Ztring().From_Local(Extra_Bext_DefaultVersion->currentText().toLocal8Bit().data());
-        Content+=Data;
-        Content+=EOL;
-        Prefs.Write(Content);
-        Main->Bext_DefaultVersion_Set(Data.To_int8u());
-    }
-    {
-        Ztring Content;
-        Content+="Extra_Bext_Toggle";
-        Content+=" = ";
-        Ztring Data=Ztring().From_Number(Extra_Bext_Toggle->isChecked());
-        Content+=Data;
-        Content+=EOL;
-        Prefs.Write(Content);
-        Main->Bext_Toggle_Set(Data.To_int8u()?true:false);
     }
         
     //Menu
@@ -612,23 +577,6 @@ void GUI_Preferences::Create()
 
     QGroupBox* Extra_LogFile=new QGroupBox("Log file");
     Extra_LogFile->setLayout(Extra_LogFile_Layout);
-
-    //Extra - Bext
-    Extra_Bext_DefaultVersion=new QComboBox();
-    Extra_Bext_DefaultVersion->addItem("0");
-    Extra_Bext_DefaultVersion->addItem("1");
-    QLabel* Extra_Bext_DefaultVersion_Label=new QLabel("Default bext version:");
-
-    Extra_Bext_Toggle=new QCheckBox();
-    Extra_Bext_Toggle->setText("Use a toggle instead of a question window");
-
-    QGridLayout* Extra_Bext_Layout=new QGridLayout();
-    Extra_Bext_Layout->addWidget(Extra_Bext_DefaultVersion_Label, 0, 0);
-    Extra_Bext_Layout->addWidget(Extra_Bext_DefaultVersion, 0, 1);
-    Extra_Bext_Layout->addWidget(Extra_Bext_Toggle, 1, 0, 1, 2);
-
-    QGroupBox* Extra_Bext=new QGroupBox("bext");
-    Extra_Bext->setLayout(Extra_Bext_Layout);
 
     //Extra
     QVBoxLayout* Extra=new QVBoxLayout();

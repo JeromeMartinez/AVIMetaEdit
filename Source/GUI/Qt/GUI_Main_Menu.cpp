@@ -263,7 +263,6 @@ void GUI_Main::Menu_Create()
     connect(Menu_Fields_CheckBoxes[Group_Rules*options::MaxCount+Option_Rules_AVI_Req                   ], SIGNAL(toggled(bool)), this, SLOT(OnMenu_Rules_AVI_Req(bool)));
     connect(Menu_Fields_CheckBoxes[Group_Rules*options::MaxCount+Option_Rules_AVI_Rec                   ], SIGNAL(toggled(bool)), this, SLOT(OnMenu_Rules_AVI_Rec(bool)));
     //connect(Menu_Fields_CheckBoxes[Group_Rules*options::MaxCount+Option_Rules_CodingHistory_Rec         ], SIGNAL(toggled(bool)), this, SLOT(OnMenu_Rules_CodingHistory_Rec(bool)));
-    //connect(Menu_Fields_CheckBoxes[Group_Rules*options::MaxCount+Option_Rules_OriginatorReference_Rec   ], SIGNAL(toggled(bool)), this, SLOT(OnMenu_Rules_OriginatorReference_Rec(bool)));
     connect(Menu_Fields_CheckBoxes[Group_Rules*options::MaxCount+Option_Rules_INFO_Req                  ], SIGNAL(toggled(bool)), this, SLOT(OnMenu_Rules_INFO_Req(bool)));
     connect(Menu_Fields_CheckBoxes[Group_Rules*options::MaxCount+Option_Rules_INFO_Rec                  ], SIGNAL(toggled(bool)), this, SLOT(OnMenu_Rules_INFO_Rec(bool)));
     connect(Menu_Fields_CheckBoxes[Group_Rules*options::MaxCount+Option_Rules_USNA_Rec                 ], SIGNAL(toggled(bool)), this, SLOT(OnMenu_Rules_USNA_Rec(bool)));
@@ -773,17 +772,6 @@ void GUI_Main::OnMenu_Rules_AVI_Rec(bool)
 void GUI_Main::OnMenu_Rules_CodingHistory_Rec(bool)
 {
     //C->Rules.CodingHistory_Rec=Menu_Fields_CheckBoxes[Group_Rules*options::MaxCount+Option_Rules_CodingHistory_Rec]->isChecked();
-
-    if (View==NULL)
-        return;
-    QEvent event((QEvent::Type)(QEvent::User+2));
-    QApplication::sendEvent(View, &event);
-}
-
-//---------------------------------------------------------------------------
-void GUI_Main::OnMenu_Rules_OriginatorReference_Rec(bool)
-{
-    //C->Rules.OriginatorReference_Rec=Menu_Fields_CheckBoxes[Group_Rules*options::MaxCount+Option_Rules_OriginatorReference_Rec]->isChecked();
 
     if (View==NULL)
         return;

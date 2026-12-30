@@ -116,7 +116,6 @@ Riff_Handler::Riff_Handler ()
     VerifyMD5=false;
     EmbedMD5=false;
     EmbedMD5_AuthorizeOverWritting=false;
-    Bext_DefaultVersion=0;
 
     //Internal
     Chunks=NULL;
@@ -654,7 +653,7 @@ bool Riff_Handler::IsModified(const string &Field)
         if (!Chunk_Strings || !*Chunk_Strings)
             return false;
 
-    return IsModified(Field_Get(Field=="timereference (translated)"?Ztring("timereference"):Field), *Chunk_Strings);
+    return IsModified(Field_Get(Field), *Chunk_Strings);
 }
 
 //---------------------------------------------------------------------------
@@ -1020,7 +1019,7 @@ bool Riff_Handler::IsOriginal(const string &Field, const string &Value)
     if (!Chunk_Strings || !*Chunk_Strings)
         return true;
 
-    return IsOriginal(Field_Get(Field=="timereference (translated)"?Ztring("timereference"):Field), Value, *Chunk_Strings);
+    return IsOriginal(Field_Get(Field), Value, *Chunk_Strings);
 }
 
 //---------------------------------------------------------------------------
@@ -1330,10 +1329,6 @@ bool Riff_Handler::IsOriginal(const string &Field, const string &Value, Riff_Bas
     if (!File_IsValid || &Chunk_Strings==NULL || Chunk_Strings==NULL)
         return Value.empty();
    
-    //Special cases
-    if (Field=="timereference (translated)" && &Chunk_Strings && Chunk_Strings && Chunk_Strings->Strings.find("timereference")!=Chunk_Strings->Strings.end())
-        return IsOriginal("timereference", Get("timereference"));
-
     if (Chunk_Strings->Histories[Field].empty())
         return Value==Chunk_Strings->Strings[Field];
    
@@ -1346,16 +1341,8 @@ bool Riff_Handler::IsModified(const string &Field, Riff_Base::global::chunk_stri
     if (!File_IsValid)
         return false;
 
-    //Special cases
-    if (Field=="timereference (translated)" && &Chunk_Strings && Chunk_Strings && Chunk_Strings->Strings.find("timereference")!=Chunk_Strings->Strings.end())
-        return IsModified("timereference");
-
     if (&Chunk_Strings!=NULL && Chunk_Strings && Chunk_Strings->Histories.find(Field)!=Chunk_Strings->Histories.end())
     {
-        //Special cases
-        if (Field=="bextversion")
-            return !Chunk_Strings->Histories["bextversion"].empty() && !(Chunk_Strings->Strings["bextversion"]=="0" || Chunk_Strings->Histories["bextversion"][0]==Chunk_Strings->Strings["bextversion"]);
-
         return !Chunk_Strings->Histories[Field].empty() && Chunk_Strings->Histories[Field][0]!=Chunk_Strings->Strings[Field];
     }
     else
@@ -1478,11 +1465,8 @@ Riff_Base::global::chunk_strings** Riff_Handler::chunk_strings_Get(const string 
         return NULL;    
         
     Ztring Field_Lowered=Ztring(Field).MakeLowerCase();
-    if (Field_Lowered=="history")
-        Field_Lowered="codinghistory";
-
-    //MXP
-    else if (Field_Lowered=="xmp")
+    //XMP
+    if (Field_Lowered=="xmp")
         return &Chunks->Global->XMP;
 
     //aXML
@@ -1517,26 +1501,9 @@ Riff_Base::global::chunk_strings** Riff_Handler::chunk_strings_Get(const string 
 string Riff_Handler::Field_Get(const string &Field)
 {
     Ztring Field_Lowered=Ztring(Field).MakeLowerCase();
-    if (Field_Lowered=="history")
-        Field_Lowered="codinghistory";
-
     if (Field_Lowered=="filename"
      || Field_Lowered=="bext"
-     || Field_Lowered=="description"
-     || Field_Lowered=="originator"
-     || Field_Lowered=="originatorreference"
-     || Field_Lowered=="originationdate"
-     || Field_Lowered=="originationtime"
-     || Field_Lowered=="timereference (translated)"
-     || Field_Lowered=="timereference"
-     || Field_Lowered=="bextversion"
      || Field_Lowered=="umid"
-     || Field_Lowered=="loudnessvalue"
-     || Field_Lowered=="loudnessrange"
-     || Field_Lowered=="maxtruepeaklevel"
-     || Field_Lowered=="maxmomentaryloudness"
-     || Field_Lowered=="maxshorttermloudness"
-     || Field_Lowered=="codinghistory"
      || Field_Lowered=="xmp"
      || Field_Lowered=="axml"
      || Field_Lowered=="ixml"
@@ -1560,11 +1527,8 @@ string Riff_Handler::Field_Get(const string &Field)
 int32u Riff_Handler::Chunk_Name2_Get(const string &Field)
 {
     Ztring Field_Lowered=Ztring(Field).MakeLowerCase();
-    if (Field_Lowered=="history")
-        Field_Lowered="codinghistory";
-
     //XMP
-    else if (Field_Lowered=="xmp")
+    if (Field_Lowered=="xmp")
         return Elements::AVI___PMX; 
 
     //aXML

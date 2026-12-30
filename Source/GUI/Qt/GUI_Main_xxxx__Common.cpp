@@ -35,96 +35,6 @@ using namespace std;
 //---------------------------------------------------------------------------
 
 //***************************************************************************
-// OriginationTimeDelegate
-//***************************************************************************
-
-//---------------------------------------------------------------------------
-OriginationTimeDelegate::OriginationTimeDelegate(QObject *parent)
-: QItemDelegate(parent)
-{
-}
-
-//---------------------------------------------------------------------------
-QWidget *OriginationTimeDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem &/* option */, const QModelIndex &/* index */) const
-{
-    QTimeEdit* Editor=new QTimeEdit(parent);
-    Editor->setDisplayFormat("hh:mm:ss");
-    Editor->installEventFilter(const_cast<OriginationTimeDelegate*>(this));
-
-    return Editor;
-}
-
-//---------------------------------------------------------------------------
-void OriginationTimeDelegate::setEditorData(QWidget *editor, const QModelIndex &index) const
-{
-    QString Value=index.model()->data(index, Qt::DisplayRole).toString();
-    QTimeEdit *Editor=static_cast<QTimeEdit*>(editor);
-
-    Editor->setTime(QTime::fromString(Value, "hh:mm:ss"));
-}
-
-//---------------------------------------------------------------------------
-void OriginationTimeDelegate::setModelData(QWidget *editor, QAbstractItemModel *model, const QModelIndex &index) const
-{
-    QTimeEdit *Editor=static_cast<QTimeEdit*>(editor);
-    QString Value=Editor->time().toString("hh:mm:ss");
-
-    model->setData(index, Value);
-}
-
-//---------------------------------------------------------------------------
-void OriginationTimeDelegate::updateEditorGeometry(QWidget *editor, const QStyleOptionViewItem &option, const QModelIndex &/* index */) const
-{
-    editor->setGeometry(option.rect);
-}
-
-   
-//***************************************************************************
-// TimeReferenceDelegate
-//***************************************************************************
-
-//---------------------------------------------------------------------------
-TimeReferenceDelegate::TimeReferenceDelegate(QObject *parent)
-: QItemDelegate(parent)
-{
-}
-
-//---------------------------------------------------------------------------
-QWidget *TimeReferenceDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem &/* option */, const QModelIndex &/* index */) const
-{
-    QTimeEdit* Editor=new QTimeEdit(parent);
-    Editor->setDisplayFormat("hh:mm:ss.zzz");
-    Editor->installEventFilter(const_cast<TimeReferenceDelegate*>(this));
-
-    return Editor;
-}
-
-//---------------------------------------------------------------------------
-void TimeReferenceDelegate::setEditorData(QWidget *editor,
-                                    const QModelIndex &index) const
-{
-    QString Value=index.model()->data(index, Qt::DisplayRole).toString();
-    QTimeEdit *Editor=static_cast<QTimeEdit*>(editor);
-
-    Editor->setTime(QTime::fromString(Value, "hh:mm:ss.zzz"));
-}
-
-//---------------------------------------------------------------------------
-void TimeReferenceDelegate::setModelData(QWidget *editor, QAbstractItemModel *model, const QModelIndex &index) const
-{
-    QTimeEdit *Editor=static_cast<QTimeEdit*>(editor);
-    QString Value=Editor->time().toString("hh:mm:ss.zzz");
-
-    model->setData(index, Value);
-}
-
-//---------------------------------------------------------------------------
-void TimeReferenceDelegate::updateEditorGeometry(QWidget *editor, const QStyleOptionViewItem &option, const QModelIndex &/* index */) const
-{
-    editor->setGeometry(option.rect);
-}
-
-//***************************************************************************
 // Constructor/Destructor
 //***************************************************************************
 
@@ -264,26 +174,6 @@ void GUI_Main_xxxx__Common::Colors_Update (QTableWidgetItem* Item, const string 
         if (Item->backgroundColor()==Qt::red)
             Item->setToolTip(QString());
         Item->setBackgroundColor(Qt::white);
-    }
-}
-
-//---------------------------------------------------------------------------
-void GUI_Main_xxxx__Common::SetEnabled (int Row, const QString &Field) 
-{
-    for (int Column=0; Column<columnCount(); Column++)
-    {
-        QString Field_Current=horizontalHeaderItem(Column)->text();
-        if (Field_Current==Field)
-        {
-            string FileName=FileName_Before+item(Row, 0)->text().toLocal8Bit().data();
-            if (Fill_Enabled(FileName, "BextVersion", C->Get(FileName, "BextVersion")))
-                item(Row, Column)->setFlags(item(Row, Column)->flags()|Qt::ItemIsEnabled);
-            else
-                item(Row, Column)->setFlags(item(Row, Column)->flags()&((Qt::ItemFlags)-1-Qt::ItemIsEnabled));
-            dataChanged(indexFromItem(item(Row, Column)), indexFromItem(item(Row, Column)));
-            //Colors_Update(item(Row, Column), FileName, Field.toLocal8Bit().data());
-            return;
-        }
     }
 }
 

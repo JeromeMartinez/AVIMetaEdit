@@ -51,7 +51,6 @@ HEADERS = \
     ../../Source/GUI/Qt/GUI_Main_Technical_Table.h \
     ../../Source/GUI/Qt/GUI_Main_Technical_Text.h \
     ../../Source/GUI/Qt/GUI_Main_UndoDialog.h \
-    ../../Source/GUI/Qt/GUI_Main_xxxx_Loudness.h \
     ../../Source/GUI/Qt/GUI_Main_xxxx__Common.h \
     ../../Source/GUI/Qt/GUI_Main_xxxx_CodingHistoryDialog.h \
     ../../Source/GUI/Qt/GUI_Main_xxxx_DateDialog.h \
@@ -102,7 +101,6 @@ SOURCES = \
     ../../Source/GUI/Qt/GUI_Main_Technical_Table.cpp \
     ../../Source/GUI/Qt/GUI_Main_Technical_Text.cpp \
     ../../Source/GUI/Qt/GUI_Main_UndoDialog.cpp \
-    ../../Source/GUI/Qt/GUI_Main_xxxx_Loudness.cpp \
     ../../Source/GUI/Qt/GUI_Main_xxxx__Common.cpp \
     ../../Source/GUI/Qt/GUI_Main_xxxx_CodingHistoryDialog.cpp \
     ../../Source/GUI/Qt/GUI_Main_xxxx_DateDialog.cpp \

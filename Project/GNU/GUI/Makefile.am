@@ -20,7 +20,6 @@ avimetaedit_gui_SOURCES = \
     ../../../Source/GUI/Qt/GUI_Main_xxxx__Common.cpp \
     ../../../Source/GUI/Qt/GUI_Main_xxxx_CodingHistoryDialog.cpp \
     ../../../Source/GUI/Qt/GUI_Main_xxxx_DateDialog.cpp \
-    ../../../Source/GUI/Qt/GUI_Main_xxxx_Loudness.cpp \
     ../../../Source/GUI/Qt/GUI_Main_xxxx_TextEditDialog.cpp \
     ../../../Source/GUI/Qt/GUI_Main_xxxx_TimeReferenceDialog.cpp \
     ../../../Source/GUI/Qt/GUI_Preferences.cpp \
@@ -91,7 +90,6 @@ avimetaedit_gui_SOURCES = \
     _Automated/moc_GUI_Main_xxxx__Common.cpp \
     _Automated/moc_GUI_Main_xxxx_CodingHistoryDialog.cpp \
     _Automated/moc_GUI_Main_xxxx_DateDialog.cpp \
-    _Automated/moc_GUI_Main_xxxx_Loudness.cpp \
     _Automated/moc_GUI_Main_xxxx_TextEditDialog.cpp \
     _Automated/moc_GUI_Main_xxxx_TimeReferenceDialog.cpp \
     _Automated/moc_GUI_Preferences.cpp \

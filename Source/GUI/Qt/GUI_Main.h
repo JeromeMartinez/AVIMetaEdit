@@ -48,9 +48,6 @@ public:
 
     //Actions
     void Menu_Update();
-    void Bext_DefaultVersion_Set(unsigned char Version);
-    bool Bext_Toggle_Get();
-    void Bext_Toggle_Set(bool Version);
     void BackupDirectory_Set(const string &Value);
     void LogFile_Set(const string &Value);
 
@@ -136,7 +133,6 @@ public Q_SLOTS:
     void OnMenu_Rules_AVI_Req                       (bool);
     void OnMenu_Rules_AVI_Rec                       (bool);
     void OnMenu_Rules_CodingHistory_Rec             (bool);
-    void OnMenu_Rules_OriginatorReference_Rec       (bool);
     void OnMenu_Rules_INFO_Req                      (bool);
     void OnMenu_Rules_INFO_Rec                      (bool);
     void OnMenu_Rules_USNA_Rec                     (bool);
@@ -170,7 +166,6 @@ private:
     Core* C;
 
     //Options
-    bool    Bext_Toggle;
     string  LogFile;
 
     //GUI

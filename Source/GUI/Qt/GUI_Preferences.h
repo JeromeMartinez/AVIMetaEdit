@@ -48,7 +48,6 @@ enum option_rules
     Option_Rules_AVI_Req,
     Option_Rules_AVI_Rec,
     //Option_Rules_CodingHistory_Rec,
-    //Option_Rules_OriginatorReference_Rec,
     Option_Rules_INFO_Req,
     Option_Rules_INFO_Rec,
     Option_Rules_USNA_Rec,
@@ -164,8 +163,6 @@ private:
     QRadioButton*   Extra_LogFile_Deactivated;
     QRadioButton*   Extra_LogFile_Activated_Radio;
     QLineEdit*      Extra_LogFile_Activated;
-    QComboBox*      Extra_Bext_DefaultVersion;
-    QCheckBox*      Extra_Bext_Toggle;
 };
 
 #endif

@@ -38,7 +38,6 @@ public:
         bool                            AVI_Req;
         bool                            AVI_Rec;
         bool                            CodingHistory_Rec;
-        bool                            OriginatorReference_Rec;
         bool                            INFO_Req;
         bool                            INFO_Rec;
         bool                            USNA_Rec;
@@ -48,7 +47,6 @@ public:
             AVI_Req=true;
             AVI_Rec=false;
             CodingHistory_Rec=false;
-            OriginatorReference_Rec=false;
             INFO_Req=true;
             INFO_Rec=false;
             USNA_Rec=false;
@@ -106,7 +104,6 @@ public:
     bool            VerifyMD5;
     bool            EmbedMD5;
     bool            EmbedMD5_AuthorizeOverWritting;
-    unsigned char   Bext_DefaultVersion;
     void            Options_Update();
 
     //---------------------------------------------------------------------------

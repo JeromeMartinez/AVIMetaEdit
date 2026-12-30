@@ -12,7 +12,6 @@
 #include "GUI/Qt/GUI_Main.h"
 #include "GUI/Qt/GUI_Main_xxxx_CodingHistoryDialog.h"
 #include "GUI/Qt/GUI_Main_xxxx_DateDialog.h"
-#include "GUI/Qt/GUI_Main_xxxx_Loudness.h"
 #include "GUI/Qt/GUI_Main_xxxx_TextEditDialog.h"
 #include "GUI/Qt/GUI_Main_xxxx_TimeReferenceDialog.h"
 #include "Common/Core.h"
@@ -58,17 +57,14 @@ void GUI_Main_Core_Table::contextMenuEvent (QContextMenuEvent* Event)
     string Field=horizontalHeaderItem(Item->column())->text().toLocal8Bit().data();
     ZtringList History; History.Write(C->History(FileName, Field));
     Ztring Date;
-    if (Field=="OriginationDate" || Field=="OriginationTime" || Field=="ICRD")
+    if (Field=="ICRD")
     {
         Date=C->FileDate_Get(FileName);
         if (Date.size()>=10+1+8)
         {
             if (Date.size()>=10+1+8)
                 Date.resize(10+1+8);
-            if (Field=="ICRD")
-                Date.insert(0, "&Set ICRD to file creation timestamp ("); //If you change this, change at the end of method too
-            else
-                Date.insert(0, "&Set originationDate and Time to file creation timestamp ("); //If you change this, change at the end of method too
+            Date.insert(0, "&Set ICRD to file creation timestamp ("); //If you change this, change at the end of method too
             Date.append(")");
         }
         else
@@ -130,14 +126,6 @@ void GUI_Main_Core_Table::contextMenuEvent (QContextMenuEvent* Event)
         {
             item(Row, Item->column())->setText(QString().fromUtf8(Ztring(C->Get(FileName, Field)).To_Local().c_str()));
             dataChanged(indexFromItem(item(Row, Item->column())), indexFromItem(item(Row, Item->column())));
-
-            //Special cases
-            if (Field=="UMID" || Field=="LoudnessValue" || Field=="LoudnessRange" || Field=="MaxTruePeakLevel" || Field=="MaxMomentaryLoudness" || Field=="MaxShortTermLoudness")
-            {
-                //Changing BextVersion Enabled value
-                SetText   (*Item, "BextVersion");
-                SetEnabled(*Item, "BextVersion");
-            }
         }
         return;
     }
@@ -148,27 +136,9 @@ void GUI_Main_Core_Table::contextMenuEvent (QContextMenuEvent* Event)
     if (Text.contains("&Set ")) //If you change this, change the creation text too
     {
         Text=Text.remove("&Set ICRD to file creation timestamp ("); //If you change this, change the creation text too
-        Text=Text.remove("&Set originationDate and Time to file creation timestamp ("); //If you change this, change the creation text too
         Text=Text.remove(")"); //If you change this, change the creation text too
-        if (horizontalHeaderItem(Item->column())->text()==QString().fromUtf8("ICRD"))
-        {
-            item(Item->row(), Item->column())->setText(Text);
-            dataChanged(indexFromItem(item(Item->row(), Item->column())), indexFromItem(item(Item->row(), Item->column())));
-        }
-        else
-        {
-            QString Date=Text;
-            Date.remove(10, 1+12);
-            QString Time=Text;
-            Time.remove(0, 10+1);
-            Time.remove(8, 4);
-            int Date_Pos=Item->column()+(horizontalHeaderItem(Item->column())->text()==QString().fromUtf8("OriginationDate")?0:-1);
-            int Time_Pos=Item->column()+(horizontalHeaderItem(Item->column())->text()==QString().fromUtf8("OriginationTime")?0:1);
-            item(Item->row(), Date_Pos)->setText(Date);
-            dataChanged(indexFromItem(item(Item->row(), Date_Pos)), indexFromItem(item(Item->row(), Date_Pos)));
-            item(Item->row(), Time_Pos)->setText(Time);
-            dataChanged(indexFromItem(item(Item->row(), Time_Pos)), indexFromItem(item(Item->row(), Time_Pos)));
-        }
+        item(Item->row(), Item->column())->setText(Text);
+        dataChanged(indexFromItem(item(Item->row(), Item->column())), indexFromItem(item(Item->row(), Item->column())));
     }
     else
     {
@@ -229,8 +199,8 @@ bool GUI_Main_Core_Table::edit (const QModelIndex &index, EditTrigger trigger, Q
         return false;
     }
 
-    //OriginationDate / OriginationTime / ICRD
-    if (Field=="OriginationDate" || Field=="OriginationTime" || Field=="ICRD") 
+    //ICRD
+    if (Field=="ICRD") 
     {
         //User interaction
         GUI_Main_xxxx_DateDialog* Edit=new GUI_Main_xxxx_DateDialog(C, FileName, Field, this);
@@ -304,30 +274,6 @@ bool GUI_Main_Core_Table::edit (const QModelIndex &index, EditTrigger trigger, Q
         return false;
     }
 
-    //
-    if (Field=="LoudnessValue" || Field=="LoudnessRange" || Field=="MaxTruePeakLevel" || Field=="MaxMomentaryLoudness" || Field=="MaxShortTermLoudness") 
-    {
-        //User interaction
-        GUI_Main_xxxx_Loudness* Edit=new GUI_Main_xxxx_Loudness(C, FileName, Field, ModifiedContentQ, C->Rules.AVI_Req, this);
-        if (Edit->exec()!=QDialog::Accepted)
-        {
-            delete Edit; //Edit=NULL;
-            return false; //No change
-        }
-        delete Edit; //Edit=NULL;
-
-        //Changing BextVersion Enabled value
-        SetText   (index, "BextVersion");
-        SetEnabled(index, "BextVersion");
-
-        //Updating
-        Ztring NewValue(C->Get(FileName, Field));
-        NewValue.FindAndReplace("\r\n", "\n", 0, Ztring_Recursive);
-        NewValue.FindAndReplace("\r", "\n", 0, Ztring_Recursive);
-        item(index.row(), index.column())->setText(NewValue.c_str());
-        return false;
-    }
-
     return QTableWidget::edit(index, trigger, event); //Normal editing 
 }
 
@@ -352,14 +298,6 @@ bool GUI_Main_Core_Table::Fill_Enabled (const string &FileName, const string &Fi
 {
     if (Field=="FileName")
         return false;
-
-    if (Field=="BextVersion")
-    {
-        if (C->Get(FileName, "LoudnessValue").empty() && C->Get(FileName, "LoudnessRange").empty() && C->Get(FileName, "MaxTruePeakLevel").empty() && C->Get(FileName, "MaxMomentaryLoudness").empty() && C->Get(FileName, "MaxShortTermLoudness").empty())
-            return true;
-        else
-            return false;
-    }
 
     if (!C->Overwrite_Reject)
         return true;

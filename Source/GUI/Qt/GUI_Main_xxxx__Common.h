@@ -46,9 +46,6 @@ protected:
     //Helpers
     void                    Colors_Update       ();
     void                    Colors_Update       (QTableWidgetItem* Item, const string &FileName, const string &Field);
-    void                    SetEnabled          (int Row, const QString &Field);
-    void                    SetEnabled          (const QModelIndex &Index, const QString &Field)       {SetEnabled(Index.row(), Field);}
-    void                    SetEnabled          (const QTableWidgetItem &Index, const QString &Field)  {SetEnabled(Index.row(), Field);}
     void                    SetText             (int Row, const QString &Field);
     void                    SetText             (const QModelIndex &Index, const QString &Field)       {SetText(Index.row(), Field);}
     void                    SetText             (const QTableWidgetItem &Index, const QString &Field)  {SetText(Index.row(), Field);}
@@ -63,44 +60,6 @@ protected:
     GUI_Main*   Main;
     bool        Updating;
     string      FileName_Before;
-};
-
-//***************************************************************************
-// OriginationTimeDelegate
-//***************************************************************************
-
-class OriginationTimeDelegate : public QItemDelegate
-{
-    Q_OBJECT
-
-public:
-    OriginationTimeDelegate(QObject *parent = 0);
-
-    QWidget *createEditor(QWidget *parent, const QStyleOptionViewItem &option, const QModelIndex &index) const;
-
-    void setEditorData(QWidget *editor, const QModelIndex &index) const;
-    void setModelData(QWidget *editor, QAbstractItemModel *model, const QModelIndex &index) const;
-
-    void updateEditorGeometry(QWidget *editor, const QStyleOptionViewItem &option, const QModelIndex &index) const;
-};
-
-//***************************************************************************
-// OriginationTimeDelegate
-//***************************************************************************
-
-class TimeReferenceDelegate : public QItemDelegate
-{
-    Q_OBJECT
-
-public:
-    TimeReferenceDelegate(QObject *parent = 0);
-
-    QWidget *createEditor(QWidget *parent, const QStyleOptionViewItem &option, const QModelIndex &index) const;
-
-    void setEditorData(QWidget *editor, const QModelIndex &index) const;
-    void setModelData(QWidget *editor, QAbstractItemModel *model, const QModelIndex &index) const;
-
-    void updateEditorGeometry(QWidget *editor, const QStyleOptionViewItem &option, const QModelIndex &index) const;
 };
 
 #endif

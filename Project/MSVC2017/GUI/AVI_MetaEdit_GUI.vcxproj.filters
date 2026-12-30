@@ -270,12 +270,6 @@
     <ClCompile Include="..\..\..\Source\TinyXml\tinyxmlparser.cpp">
       <Filter>Source Files\TinyXml</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\Source\GUI\Qt\GUI_Main_xxxx_Loudness.cpp">
-      <Filter>Source Files\GUI</Filter>
-    </ClCompile>
-    <ClCompile Include="_Automated\moc_GUI_Main_xxxx_Loudness.cpp">
-      <Filter>Source Files\GUI\Automated</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\..\Source\Riff\Riff_Chunks_AVI__movi.cpp">
       <Filter>Source Files\Riff</Filter>
     </ClCompile>
@@ -375,9 +369,6 @@
       <Filter>Header Files\GUI</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\Source\GUI\Qt\GUI_Main_xxxx__Common.h">
-      <Filter>Header Files\GUI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\..\Source\GUI\Qt\GUI_Main_xxxx_Bext.h">
       <Filter>Header Files\GUI</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\Source\GUI\Qt\GUI_Main_xxxx_CodingHistoryDialog.h">
@@ -481,9 +472,6 @@
     </ClInclude>
     <ClInclude Include="..\..\..\Source\TinyXml\tinyxml.h">
       <Filter>Header Files\TinyXml</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\..\Source\GUI\Qt\GUI_Main_xxxx_Loudness.h">
-      <Filter>Header Files\GUI</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\Source\FromMediaInfo\FromMediaInfo.h">
       <Filter>Header Files\FromMediaInfo</Filter>

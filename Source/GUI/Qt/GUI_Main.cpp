@@ -53,7 +53,6 @@ GUI_Main::GUI_Main(Core* _C)
     C=_C;
 
     //Options
-    Bext_Toggle=false;
 
     //Configure
     View_Current=View_Core_Table;
@@ -385,24 +384,6 @@ void GUI_Main::Menu_Update()
         case View_Core_Table                : Menu_Options_ResetFieldSizes->setVisible(true); break;
         default                             : Menu_Options_ResetFieldSizes->setVisible(false);
     }
-}
-
-//---------------------------------------------------------------------------
-void GUI_Main::Bext_DefaultVersion_Set(unsigned char Version)
-{
-    C->Bext_DefaultVersion=Version;
-}
-
-//---------------------------------------------------------------------------
-bool GUI_Main::Bext_Toggle_Get()
-{
-    return Bext_Toggle;
-}
-
-//---------------------------------------------------------------------------
-void GUI_Main::Bext_Toggle_Set(bool Toggle)
-{
-    Bext_Toggle=Toggle;
 }
 
 //---------------------------------------------------------------------------
