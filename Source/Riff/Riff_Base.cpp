@@ -251,6 +251,17 @@ void Riff_Base::Subs_Delete (size_t Pos)
 }
 
 //---------------------------------------------------------------------------
+void Riff_Base::Filler_Resize (size_t Size)
+{
+    delete[] Chunk.Content.Buffer; Chunk.Content.Buffer=NULL;
+    Chunk.Content.Buffer=new int8u[Size];
+    memset(Chunk.Content.Buffer, 0x00, Size);
+    Chunk.Content.Size=Size;
+    Chunk.Content.IsModified=true;
+    Chunk.Content.Size_IsModified=true;
+}
+
+//---------------------------------------------------------------------------
 bool Riff_Base::ClearJunk ()
 {
     for (size_t Pos=0; Pos<Subs.size(); Pos++)
@@ -352,7 +363,9 @@ bool Riff_Base::CanOverwrite (int64u &File_Out_Position, int64u &SizeToRead, int
             if (!Refactorize && Chunk.Header.IsList && Content_Size+8<=Chunk.Content.Size && Chunk.File_In_Position+Chunk.Header.Size()+Chunk.Content.Size!=Global->File_Size)
             {
                 //Trying to keep LIST size as before
+                int64u Content_Size_Before=Chunk.Content.Size;
                 InsertJunk(Subs.size(), Chunk.Content.Size-(Content_Size+8));
+                Chunk.Content.Size=Content_Size_Before; //Junk replaces the removed content
                 Content_Size+=Subs[Subs.size()-1]->Chunk.Header.Size()+Subs[Subs.size()-1]->Chunk.Content.Size;
                 File_Out_Position+=Subs[Subs.size()-1]->Chunk.Header.Size()+Subs[Subs.size()-1]->Chunk.Content.Size;
             }
@@ -565,7 +578,7 @@ void Riff_Base::Modify_Internal_Subs (int32u Chunk_Name_1, int32u Chunk_Name_2, 
     else
     {
         //Modifying
-        OldContentSize=Subs[Sub_Pos]->Chunk.Header.Size()+Subs[Sub_Pos]->Chunk.Content.Size;
+        OldContentSize=Subs[Sub_Pos]->Chunk.TotalSize(); //With padding
         Subs[Sub_Pos]->Modify(Chunk_Name_2, Chunk_Name_3, 0x00000000);
     }
 
@@ -573,7 +586,7 @@ void Riff_Base::Modify_Internal_Subs (int32u Chunk_Name_1, int32u Chunk_Name_2, 
         Chunk.Content.IsModified=true;
     if (Subs[Sub_Pos]->Chunk.Content.Size_IsModified || Subs[Sub_Pos]->Chunk.Content.IsRemovable)
     {
-        int64u NewContentSize=Subs[Sub_Pos]->Chunk.Content.IsRemovable?0:(Subs[Sub_Pos]->Chunk.Header.Size()+Subs[Sub_Pos]->Chunk.Content.Size);
+        int64u NewContentSize=Subs[Sub_Pos]->Chunk.Content.IsRemovable?0:Subs[Sub_Pos]->Chunk.TotalSize();
         if (Sub_Pos+1<Subs.size() && Subs[Sub_Pos+1]->Chunk.IsFiller())
         {
             if (NewContentSize>OldContentSize) //Bigger
@@ -581,24 +594,19 @@ void Riff_Base::Modify_Internal_Subs (int32u Chunk_Name_1, int32u Chunk_Name_2, 
                 size_t AdditionalSize=NewContentSize-OldContentSize;
                 if (AdditionalSize<=Subs[Sub_Pos+1]->Chunk.Content.Size)
                 {
-                    Subs[Sub_Pos+1]->Chunk.Content.Size-=AdditionalSize;
-                    Subs[Sub_Pos+1]->Chunk.Content.IsModified=true;
-                    Subs[Sub_Pos+1]->Chunk.Content.Size_IsModified=true;
+                    Subs[Sub_Pos+1]->Filler_Resize((size_t)(Subs[Sub_Pos+1]->Chunk.Content.Size-AdditionalSize));
                 }
                 else
                 {
-                    Chunk.Content.Size-=Subs[Sub_Pos+1]->Chunk.Header.Size()+Subs[Sub_Pos+1]->Chunk.Content.Size;
+                    Chunk.Content.Size-=OldContentSize+Subs[Sub_Pos+1]->Chunk.TotalSize();
+                    Chunk.Content.Size+=NewContentSize;
                     Chunk.Content.Size_IsModified=true;
                     Subs_Delete(Sub_Pos+1);
                 }
             }
             else if (NewContentSize<OldContentSize) //Smaller
             {
-                Subs[Sub_Pos+1]->Chunk.Content.Size+=OldContentSize-NewContentSize;
-                delete[] Subs[Sub_Pos+1]->Chunk.Content.Buffer; Subs[Sub_Pos+1]->Chunk.Content.Buffer=new int8u[Subs[Sub_Pos+1]->Chunk.Content.Size];
-                memset(Subs[Sub_Pos+1]->Chunk.Content.Buffer, 0x00, Subs[Sub_Pos+1]->Chunk.Content.Size);
-                Subs[Sub_Pos+1]->Chunk.Content.IsModified=true;
-                Subs[Sub_Pos+1]->Chunk.Content.Size_IsModified=true;
+                Subs[Sub_Pos+1]->Filler_Resize((size_t)(Subs[Sub_Pos+1]->Chunk.Content.Size+OldContentSize-NewContentSize));
             }
         }
         else
@@ -648,9 +656,7 @@ bool Riff_Base::Insert (int32u Chunk_Name)
         {
             if (NewRiff->Chunk.TotalSize()<=Subs[Chunk_Pos]->Chunk.Content.Size) //Smaller than next junk chunk content size
             {
-                Subs[Chunk_Pos]->Chunk.Content.Size-=NewRiff->Chunk.TotalSize();
-                Subs[Chunk_Pos]->Chunk.Content.IsModified=true;
-                Subs[Chunk_Pos]->Chunk.Content.Size_IsModified=true;
+                Subs[Chunk_Pos]->Filler_Resize((size_t)(Subs[Chunk_Pos]->Chunk.Content.Size-NewRiff->Chunk.TotalSize()));
             }
             else if (NewRiff->Chunk.TotalSize()==Subs[Chunk_Pos]->Chunk.TotalSize()) //Equal to junk chunk size
             {

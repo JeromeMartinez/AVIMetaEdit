@@ -444,6 +444,7 @@ public:
     bool   CanOverwrite         (int64u &File_Out_Position, int64u &SizeToRead, int64u &ShouldAddFilling, bool Refactorize);
     bool   WriteOut             (bool Refactorize);
     void   Subs_Delete          (size_t Pos);
+    void   Filler_Resize        (size_t Size);
 
     //Chunk
     chunk   Chunk;

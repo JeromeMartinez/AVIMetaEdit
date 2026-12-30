@@ -61,6 +61,7 @@ void Riff_AVI__INFO_xxxx::Read_Internal ()
         case Elements::AVI__JUNQ :
         case Elements::AVI__pad_ :
         case Elements::AVI__PAD_ :
+                                    Read_Internal_ReadAllInBuffer(); //Content is needed if the chunk is moved
                                     return;
         default                  :  break;
     }
