@@ -498,14 +498,15 @@ bool Riff_Handler::Save()
     string FileName=Chunks->Global->File_Name;
     bool GenerateMD5_Temp=Chunks->Global->GenerateMD5;
     GenerateMD5=false;
-    if (!Open(FileName) && Chunks==NULL) //There may be an error but file is open (eg MD5 error)
+    bool IsOpen=Open(FileName);
+    GenerateMD5=GenerateMD5_Temp;
+    Chunks->Global->GenerateMD5=GenerateMD5_Temp;
+    if (!IsOpen || !File_IsValid)
     {
         Errors<<FileName<<": WARNING, the resulting file can not be validated, file may be CORRUPTED"<<endl;
         PerFile_Error<<"WARNING, the resulting file can not be validated, file may be CORRUPTED"<<endl;
-        Chunks->Global->GenerateMD5=GenerateMD5_Temp;
         return false;
     }
-    GenerateMD5=GenerateMD5_Temp;
 
     CriticalSectionLocker CSL(Chunks->Global->CS);
     Chunks->Global->Progress=1;
