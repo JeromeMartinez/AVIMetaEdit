@@ -142,8 +142,8 @@ void Riff_Base::Read (const chunk &Chunk_In)
             Insert_Internal (NewChunk.Header.Name, Sub, Sub_Pos);
             if (Sub==NULL)
                 Sub=new Riff_Base(this);
+            Subs.push_back(Sub); //Before reading, so it is always deleted, even in case of exception
             Sub->Read(NewChunk);
-            Subs.push_back(Sub);
             if (NewChunk.Content.IsModified)
                 Chunk.Content.IsModified=true;
             if (NewChunk.Content.Size_IsModified)
@@ -244,13 +244,20 @@ bool Riff_Base::Read_Header (chunk &NewChunk)
 }
 
 //---------------------------------------------------------------------------
+void Riff_Base::Subs_Delete (size_t Pos)
+{
+    delete Subs[Pos]; //Subs[Pos]=NULL;
+    Subs.erase(Subs.begin()+Pos);
+}
+
+//---------------------------------------------------------------------------
 bool Riff_Base::ClearJunk ()
 {
     for (size_t Pos=0; Pos<Subs.size(); Pos++)
     {
         if (Subs[Pos]->Chunk.IsFiller())
         {
-            Subs.erase(Subs.begin()+Pos);
+            Subs_Delete(Pos);
             Pos--;
         }
         else  if (Subs[Pos]->Chunk.Header.Name!=Elements::AVI__movi) //Should not modify movi chunks
@@ -486,12 +493,10 @@ bool Riff_Base::WriteOut (bool Refactorize)
 void Riff_Base::Read_Internal_ReadAllInBuffer ()
 {
     //Creating buffer
-    if (Chunk.Content.Size==0) //Chunk.Content.Size may be set to something else for customizing
-        Chunk.Content.Size=Chunk.Content.Size;
     if (Chunk.Content.Size>0x1000000)
         throw exception_read_chunk("non-video data exceeds available memory");
 
-    delete Chunk.Content.Buffer; Chunk.Content.Buffer=NULL;
+    delete[] Chunk.Content.Buffer; Chunk.Content.Buffer=NULL;
 
     try
     {
@@ -584,7 +589,7 @@ void Riff_Base::Modify_Internal_Subs (int32u Chunk_Name_1, int32u Chunk_Name_2, 
                 {
                     Chunk.Content.Size-=Subs[Sub_Pos+1]->Chunk.Header.Size()+Subs[Sub_Pos+1]->Chunk.Content.Size;
                     Chunk.Content.Size_IsModified=true;
-                    Subs.erase(Subs.begin()+Sub_Pos+1);
+                    Subs_Delete(Sub_Pos+1);
                 }
             }
             else if (NewContentSize<OldContentSize) //Smaller
@@ -607,7 +612,7 @@ void Riff_Base::Modify_Internal_Subs (int32u Chunk_Name_1, int32u Chunk_Name_2, 
     {
         Chunk.Content.IsModified=true;
         Chunk.Content.Size_IsModified=true;
-        Subs.erase(Subs.begin()+Sub_Pos);
+        Subs_Delete(Sub_Pos);
         Sub_Pos--;
         if (Subs.empty())
             Chunk.Content.IsRemovable=true;
@@ -649,14 +654,14 @@ bool Riff_Base::Insert (int32u Chunk_Name)
             }
             else if (NewRiff->Chunk.TotalSize()==Subs[Chunk_Pos]->Chunk.TotalSize()) //Equal to junk chunk size
             {
-                Subs.erase(Subs.begin()+Chunk_Pos);
+                Subs_Delete(Chunk_Pos);
             }
             else //Bigger than next junk chunk content size
             {
                 Chunk.Content.Size+=NewRiff->Chunk.TotalSize();
                 Chunk.Content.Size-=Subs[Chunk_Pos]->Chunk.TotalSize();
                 Chunk.Content.Size_IsModified=true;
-                Subs.erase(Subs.begin()+Chunk_Pos);
+                Subs_Delete(Chunk_Pos);
             }
         }
         else

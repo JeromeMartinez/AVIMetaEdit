@@ -315,6 +315,7 @@ public:
         {
             delete AVI_; //AVI_=NULL;
             delete AVI__hdrl; //AVI__hdrl=NULL;
+            delete AVI__hdrl_avih; //AVI__hdrl_avih=NULL;
             delete AVI__hdrl_dmlh; //AVI__hdrl_dmlh=NULL;
             delete AVI__movi; //AVI__movi=NULL;
             delete Tdat; //Tdat=NULL;
@@ -322,6 +323,8 @@ public:
             delete  XMP; // XMP=NULL;
             delete aXML; //aXML=NULL;
             delete iXML; //iXML=NULL;
+            delete MD5Stored; //MD5Stored=NULL;
+            delete MD5Generated; //MD5Generated=NULL;
             for (size_t Pos=0; Pos<AVI__hdrl_strl_strh.size(); Pos++)
                 delete AVI__hdrl_strl_strh[Pos]; //AVI__hdrl_strl_sthr[Pos]=NULL
             for (size_t Pos=0; Pos<AVI__hdrl_strl_strf.size(); Pos++)
@@ -440,6 +443,7 @@ public:
     void   Header_Name_Set      (int32u Name)                                   {Chunk.Header.Name=Name;};
     bool   CanOverwrite         (int64u &File_Out_Position, int64u &SizeToRead, int64u &ShouldAddFilling, bool Refactorize);
     bool   WriteOut             (bool Refactorize);
+    void   Subs_Delete          (size_t Pos);
 
     //Chunk
     chunk   Chunk;

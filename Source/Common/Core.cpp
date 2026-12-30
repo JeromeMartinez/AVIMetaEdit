@@ -578,7 +578,10 @@ string Core::Menu_File_Undo_ListModifiedFiles(size_t Pos)
         Buffer_Offset+=BytesRead;
     }
     if (Buffer_Offset<F_Size)
+    {
+        delete[] Buffer;
         return string();
+    }
     Buffer[Buffer_Offset]='\0';
 
     //Filling
