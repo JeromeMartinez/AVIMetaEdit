@@ -878,6 +878,14 @@ int Core::Menu_File_Import_Core(const string &FileName)
                         List[File_Pos][0].FindAndReplace("\\", "/");
                     #endif
                     
+                    //A directory is refused, else all its files would be modified
+                    if (Dir::Exists(List[File_Pos][0]))
+                    {
+                        StdErr("--in-core=: "+List[File_Pos][0]+" is a directory, a file name is expected");
+                        Errors_Validity_Detected=true;
+                        continue;
+                    }
+
                     //Saving core items
                     for (size_t Pos=0; Pos<List[0].size(); Pos++)
                     {
