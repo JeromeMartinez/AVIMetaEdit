@@ -238,7 +238,7 @@ bool Riff_Handler::Open(const string &FileName)
     }
     catch (exception_canceled &)
     {
-        CriticalSectionLocker(Chunks->Global->CS);
+        CriticalSectionLocker CSL(Chunks->Global->CS);
         File_IsCanceled=true;
         Chunks->Global->Canceling=false;
         ReturnValue=false;
@@ -420,7 +420,7 @@ bool Riff_Handler::Open(const string &FileName)
         }
     }
         
-    CriticalSectionLocker(Chunks->Global->CS);
+    CriticalSectionLocker CSL(Chunks->Global->CS);
     Chunks->Global->Progress=1;
     
     return ReturnValue;
@@ -484,7 +484,7 @@ bool Riff_Handler::Save()
         Chunks->Global->In.Close();
         Chunks->Global->Out.Close();
         File::Delete(Chunks->Global->File_Name+".tmp");
-        CriticalSectionLocker(Chunks->Global->CS);
+        CriticalSectionLocker CSL(Chunks->Global->CS);
         File_IsCanceled=true;
         Chunks->Global->Canceling=false;
         return false;
@@ -516,7 +516,7 @@ bool Riff_Handler::Save()
     }
     GenerateMD5=GenerateMD5_Temp;
 
-    CriticalSectionLocker(Chunks->Global->CS);
+    CriticalSectionLocker CSL(Chunks->Global->CS);
     Chunks->Global->Progress=1;
     
     return true;
@@ -1203,7 +1203,7 @@ float Riff_Handler::Progress_Get()
 {
     if (Chunks==NULL || Chunks->Global==NULL)
         return 0;    
-    CriticalSectionLocker(Chunks->Global->CS);
+    CriticalSectionLocker CSL(Chunks->Global->CS);
     if (Chunks->Global->Progress==1)
         return (float)0.99; //Must finish opening, see Open()
     return Chunks->Global->Progress;
@@ -1215,7 +1215,7 @@ void Riff_Handler::Progress_Clear()
     if (Chunks==NULL || Chunks->Global==NULL)
         return;
 
-    CriticalSectionLocker(Chunks->Global->CS);
+    CriticalSectionLocker CSL(Chunks->Global->CS);
     Chunks->Global->Progress=0;
 }
 
@@ -1224,7 +1224,7 @@ bool Riff_Handler::Canceled_Get()
 {
     if (Chunks==NULL || Chunks->Global==NULL)
         return false;    
-    CriticalSectionLocker(Chunks->Global->CS);
+    CriticalSectionLocker CSL(Chunks->Global->CS);
     return File_IsCanceled;
 }
 
@@ -1233,7 +1233,7 @@ void Riff_Handler::Cancel()
 {
     if (Chunks==NULL || Chunks->Global==NULL)
         return;    
-    CriticalSectionLocker(Chunks->Global->CS);
+    CriticalSectionLocker CSL(Chunks->Global->CS);
     Chunks->Global->Canceling=true;
 }
 
