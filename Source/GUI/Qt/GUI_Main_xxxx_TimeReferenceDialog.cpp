@@ -38,6 +38,7 @@ GUI_Main_xxxx_TimeReferenceDialog::GUI_Main_xxxx_TimeReferenceDialog(Core* _C, c
     C=_C;
     FileName=FileName_;
     Field=Field_;
+    IsChanging=true; //Until the content is filled
 
     //Configuration
     setWindowFlags(windowFlags()&(0xFFFFFFFF-Qt::WindowContextHelpButtonHint));
