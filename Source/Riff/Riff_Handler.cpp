@@ -550,6 +550,10 @@ bool Riff_Handler::Set(const string &Field_, const string &Value_, rules Rules)
      || Field=="version"
      || Field=="errors"
      || Field=="information"
+     || Field=="bext" //There is no bext chunk in AVI, not an INFO item
+     || Field=="umid"
+     || Field=="tdat" //This is a list, not an item
+     || Field=="INFO"
      || Value_=="NOCHANGE")
         return true;
     

@@ -433,18 +433,11 @@ CL_OPTION(Default)
     }
         
     Ztring Field(Argument, 2, Egal_Pos-2); Field.MakeLowerCase();
-    if (Field!="description"
-     && Field!="originator"
-     && Field!="originatorreference"
-     && Field!="originationdate"
-     && Field!="originationtime"
-     && Field!="timereference"
-     && Field!="umid"
-     && Field!="history"
-     && Field!="xmp"
+    if (Field!="xmp"
      && Field!="axml"
      && Field!="ixml"
-     && Field.size()!=4) //All INFO sub-chunks
+     && (Field.size()!=4 //All INFO sub-chunks
+      || Field=="bext" || Field=="umid" || Field=="tdat" || Field=="info")) //Not an INFO sub-chunk
     {
         std::cout<<Argument<<" is unknown"<<std::endl;
         return 0;
