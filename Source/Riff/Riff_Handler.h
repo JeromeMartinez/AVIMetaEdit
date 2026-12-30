@@ -135,6 +135,7 @@ private:
 
     //---------------------------------------------------------------------------
     //Internal
+    void            MD5_Verify();
     ZenLib::File    In;
     ZenLib::File    Out;
     Ztring          Core_FromFile;

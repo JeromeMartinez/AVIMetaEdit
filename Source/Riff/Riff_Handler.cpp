@@ -301,35 +301,7 @@ bool Riff_Handler::Open(const string &FileName)
 
         //MD5 verification
         if (Chunks->Global->VerifyMD5)
-        {
-            //Removing all MD5 related info
-            Ztring PerFile_Error_Temp=PerFile_Error.str();
-            PerFile_Error_Temp.FindAndReplace(Ztring("MD5, failed verification\n"), Ztring());
-            PerFile_Error.str(PerFile_Error_Temp);
-            Ztring PerFile_Information_Temp=PerFile_Information.str();
-            PerFile_Information_Temp.FindAndReplace(Ztring("MD5, no existing MD5 chunk\n"), Ztring());
-            PerFile_Information_Temp.FindAndReplace(Ztring("MD5, verified\n"), Ztring());
-            PerFile_Information.str(PerFile_Information_Temp);
-            
-            //Checking
-            if (!(Chunks->Global->MD5Stored && !Chunks->Global->MD5Stored->Strings["md5stored"].empty()))
-            {
-                Information<<Chunks->Global->File_Name<<": MD5, no existing MD5 chunk"<<endl;
-                PerFile_Information<<"MD5, no existing MD5 chunk"<<endl;
-            }
-            else if (Chunks->Global->MD5Generated && Chunks->Global->MD5Generated->Strings["md5generated"]!=Chunks->Global->MD5Stored->Strings["md5stored"])
-            {
-                Errors<<Chunks->Global->File_Name<<": MD5, failed verification"<<endl;
-                PerFile_Error.str(string());
-                PerFile_Error<<"MD5, failed verification"<<endl;
-            }
-            else
-            {
-                Information<<Chunks->Global->File_Name<<": MD5, verified"<<endl;
-                PerFile_Information.str(string());
-                PerFile_Information<<"MD5, verified"<<endl;
-            }
-            }
+            MD5_Verify();
         if (EmbedMD5
          && Chunks->Global->MD5Generated && !Chunks->Global->MD5Generated->Strings["md5generated"].empty()
          && (!(Chunks->Global->MD5Stored && !Chunks->Global->MD5Stored->Strings["md5stored"].empty())
@@ -1397,44 +1369,53 @@ void Riff_Handler::Options_Update()
     Chunks->Global->EmbedMD5=EmbedMD5;
     Chunks->Global->EmbedMD5_AuthorizeOverWritting=EmbedMD5_AuthorizeOverWritting;
 
+    if (!File_IsValid)
+        return; //File is not yet parsed or is not valid
+
     //MD5
     if (Chunks->Global->VerifyMD5)
-    {
-        //Removing all MD5 related info
-        Ztring PerFile_Error_Temp=PerFile_Error.str();
-        PerFile_Error_Temp.FindAndReplace(Ztring("MD5, failed verification\n"), Ztring());
-        PerFile_Error.str(PerFile_Error_Temp);
-        Ztring PerFile_Information_Temp=PerFile_Information.str();
-        PerFile_Information_Temp.FindAndReplace(Ztring("MD5, no existing MD5 chunk\n"), Ztring());
-        PerFile_Information_Temp.FindAndReplace(Ztring("MD5, verified\n"), Ztring());
-        PerFile_Information.str(PerFile_Information_Temp);
-        
-        //Checking
-        Ztring md5generated(Chunks->Global->MD5Generated?Chunks->Global->MD5Generated->Strings["md5generated"]:Ztring()); md5generated.MakeLowerCase();
-        Ztring md5stored(Chunks->Global->MD5Stored?Chunks->Global->MD5Stored->Strings["md5stored"]:Ztring()); md5stored.MakeLowerCase();
-        if (!(Chunks->Global->MD5Stored && !md5stored.empty()))
-        {
-            Information<<Chunks->Global->File_Name<<": MD5, no existing MD5 chunk"<<endl;
-            PerFile_Information<<"MD5, no existing MD5 chunk"<<endl;
-        }
-        else if (Chunks->Global->MD5Generated && md5generated!=md5stored)
-        {
-            Errors<<Chunks->Global->File_Name<<": MD5, failed verification"<<endl;
-            PerFile_Error.str(string());
-            PerFile_Error<<"MD5, failed verification"<<endl;
-        }
-        else
-        {
-            Information<<Chunks->Global->File_Name<<": MD5, verified"<<endl;
-            PerFile_Information.str(string());
-            PerFile_Information<<"MD5, verified"<<endl;
-        }
-    }
+        MD5_Verify();
     if (EmbedMD5
      && Chunks->Global->MD5Generated && !Chunks->Global->MD5Generated->Strings["md5generated"].empty()
      && (!(Chunks->Global->MD5Stored && !Chunks->Global->MD5Stored->Strings["md5stored"].empty())
       || EmbedMD5_AuthorizeOverWritting))
             Set("MD5Stored", Chunks->Global->MD5Generated->Strings["md5generated"], rules());
+}
+
+//---------------------------------------------------------------------------
+void Riff_Handler::MD5_Verify()
+{
+    //Removing all MD5 related info
+    Ztring PerFile_Error_Temp=PerFile_Error.str();
+    PerFile_Error_Temp.FindAndReplace(Ztring("MD5, failed verification\n"), Ztring());
+    PerFile_Error.str(PerFile_Error_Temp);
+    PerFile_Error.seekp(0, ios_base::end);
+    Ztring PerFile_Information_Temp=PerFile_Information.str();
+    PerFile_Information_Temp.FindAndReplace(Ztring("MD5, no existing MD5 chunk\n"), Ztring());
+    PerFile_Information_Temp.FindAndReplace(Ztring("MD5, verified\n"), Ztring());
+    PerFile_Information.str(PerFile_Information_Temp);
+    PerFile_Information.seekp(0, ios_base::end);
+
+    //Checking
+    Ztring md5generated(Chunks->Global->MD5Generated?Chunks->Global->MD5Generated->Strings["md5generated"]:Ztring()); md5generated.MakeLowerCase();
+    Ztring md5stored(Chunks->Global->MD5Stored?Chunks->Global->MD5Stored->Strings["md5stored"]:Ztring()); md5stored.MakeLowerCase();
+    if (md5stored.empty())
+    {
+        Information<<Chunks->Global->File_Name<<": MD5, no existing MD5 chunk"<<endl;
+        PerFile_Information<<"MD5, no existing MD5 chunk"<<endl;
+    }
+    else if (Chunks->Global->MD5Generated==NULL)
+        return; //Nothing to compare with (e.g. file reloaded after saving)
+    else if (md5generated!=md5stored)
+    {
+        Errors<<Chunks->Global->File_Name<<": MD5, failed verification"<<endl;
+        PerFile_Error<<"MD5, failed verification"<<endl;
+    }
+    else
+    {
+        Information<<Chunks->Global->File_Name<<": MD5, verified"<<endl;
+        PerFile_Information<<"MD5, verified"<<endl;
+    }
 }
 
 //***************************************************************************
