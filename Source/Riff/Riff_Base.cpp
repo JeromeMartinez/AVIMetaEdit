@@ -142,8 +142,8 @@ void Riff_Base::Read (const chunk &Chunk_In)
             Insert_Internal (NewChunk.Header.Name, Sub, Sub_Pos);
             if (Sub==NULL)
                 Sub=new Riff_Base(this);
-            Sub->Read(NewChunk);
             Subs.push_back(Sub);
+            Sub->Read(NewChunk);
             if (NewChunk.Content.IsModified)
                 Chunk.Content.IsModified=true;
             if (NewChunk.Content.Size_IsModified)
@@ -156,7 +156,7 @@ void Riff_Base::Read (const chunk &Chunk_In)
 
     //Testing malformed files (padding)
     bool File_in_Chunk_Content_HasPadding=false;
-    if (Chunk.Content.Size%2)
+    if (Parent && Padding_Get())
     {
         Global->In.GoTo(Chunk.File_In_Position+Chunk.Header.Size()+Chunk.Content.Size);
         int8u Temp[1];
@@ -223,7 +223,7 @@ bool Riff_Base::Read_Header (chunk &NewChunk)
     //List management (if present)
     if (NewChunk.Header.Name==Elements::LIST || NewChunk.Header.Name==Elements::RIFF)
     {
-        if (Global->In.Position_Get()+4>Chunk.File_In_Position+Chunk.Header.Size()+Chunk.Content.Size)
+        if (NewChunk.Content.Size<4 || Global->In.Position_Get()+4>Chunk.File_In_Position+Chunk.Header.Size()+Chunk.Content.Size)
             throw exception_valid("small");
         if (Global->In.Read(Temp, 4)<4)
             throw exception_read();
@@ -235,7 +235,7 @@ bool Riff_Base::Read_Header (chunk &NewChunk)
     //Null padding / Junk management
     if (NewChunk.Header.Name==0x00000000)
     {
-        NewChunk.Content.Size=Chunk.File_In_Position+Chunk.TotalSize()-NewChunk.File_In_Position;
+        NewChunk.Content.Size=Chunk.File_In_Position+Chunk.Header.Size()+Chunk.Content.Size-NewChunk.File_In_Position;
         NewChunk.Header.IsOpaqueData=true;
         Global->In.GoTo(-8, File::FromCurrent);
     }
@@ -250,6 +250,7 @@ bool Riff_Base::ClearJunk ()
     {
         if (Subs[Pos]->Chunk.IsFiller())
         {
+            delete Subs[Pos];
             Subs.erase(Subs.begin()+Pos);
             Pos--;
         }
@@ -331,14 +332,12 @@ bool Riff_Base::CanOverwrite (int64u &File_Out_Position, int64u &SizeToRead, int
             {
                 InsertJunk(Pos, ShouldAddFilling-8);
                 Content_Size+=ShouldAddFilling;
-                File_Out_Position+=ShouldAddFilling;
                 Subs[Pos]->Chunk.File_Out_Position=Subs[Pos+1]->Chunk.File_Out_Position;
-                Subs[Pos+1]->Chunk.File_Out_Position+=ShouldAddFilling;
+                Subs[Pos+1]->Chunk.File_Out_Position+=ShouldAddFilling; //Note: File_Out_Position already contains the filler
                 Pos++;
             }
             Content_Size+=Subs[Pos]->Chunk.Header.Size()+Subs[Pos]->Chunk.Content.Size;
-            if (Subs[Pos]->Chunk.Content.Size%2)
-                Content_Size++;
+            Content_Size+=Subs[Pos]->Padding_Get();
         }
         if (Content_Size!=Chunk.Content.Size)
         {
@@ -348,6 +347,7 @@ bool Riff_Base::CanOverwrite (int64u &File_Out_Position, int64u &SizeToRead, int
                 InsertJunk(Subs.size(), Chunk.Content.Size-(Content_Size+8));
                 Content_Size+=Subs[Subs.size()-1]->Chunk.Header.Size()+Subs[Subs.size()-1]->Chunk.Content.Size;
                 File_Out_Position+=Subs[Subs.size()-1]->Chunk.Header.Size()+Subs[Subs.size()-1]->Chunk.Content.Size;
+                Chunk.Content.Size=Content_Size; //InsertJunk() has added the size of the filler to the old size
             }
             else
             {
@@ -375,13 +375,12 @@ bool Riff_Base::CanOverwrite (int64u &File_Out_Position, int64u &SizeToRead, int
             if (Filler_Size<8)
                 return false; //Must write the whole file    
             SizeToRead+=Filler_Size;
+            File_Out_Position+=Filler_Size;
             ShouldAddFilling=Filler_Size;
         }
     }
 
-    File_Out_Position+=Chunk.Header.Size()+Chunk.Content.Size;
-    if (Chunk.Content.Size%2)
-        File_Out_Position++;
+    File_Out_Position+=Chunk.Header.Size()+Chunk.Content.Size+Padding_Get();
 
     return true;
 }
@@ -397,10 +396,9 @@ bool Riff_Base::WriteOut (bool Refactorize)
             if (Chunk.Content.Size_IsModified)
             {
                 Global->Out.GoTo(4, File::FromCurrent);
-                int8u* Buffer=new int8u[4];
+                int8u Buffer[4];
                 int32u2LittleEndian(Buffer, Chunk.Content.Size+Chunk.Header.Size()-8);
-                Global->Out.Write(Buffer, 4); 
-                delete[] Buffer;
+                Write_Checked(Buffer, 4);
                 if (Chunk.Header.IsList)
                     Global->Out.GoTo(4, File::FromCurrent);
             }
@@ -409,7 +407,7 @@ bool Riff_Base::WriteOut (bool Refactorize)
         }
         else
         {
-            int8u* Buffer=new int8u[Chunk.Header.Size()];
+            int8u Buffer[12]; //Maximum header size
             if (Chunk.Header.IsList)
             {
                 int32u2BigEndian(Buffer, (Chunk.Header.Name==Elements::AVI_ || Chunk.Header.Name==Elements::AVIX)?Elements::RIFF:Elements::LIST);
@@ -421,8 +419,7 @@ bool Riff_Base::WriteOut (bool Refactorize)
                 int32u2BigEndian(Buffer, Chunk.Header.Name);
                 int32u2LittleEndian(Buffer+4, Chunk.Content.Size);
             }
-            Global->Out.Write(Buffer, Chunk.Header.Size()); 
-            delete[] Buffer;
+            Write_Checked(Buffer, (size_t)Chunk.Header.Size());
         }
     }
 
@@ -443,14 +440,14 @@ bool Riff_Base::WriteOut (bool Refactorize)
         if (Chunk.Content.Buffer==NULL)
         {
             Global->In.GoTo(Chunk.File_In_Position+Chunk.Header.Size());
-            int8u* Buffer=new int8u[512*1024];
+            std::vector<int8u> Buffer(32768);
             int64u Chunk_Offset=0;
             while (Chunk_Offset<Chunk.Content.Size)
             {
-                size_t BytesRead=Global->In.Read(Buffer, (Chunk.Content.Size-Chunk_Offset)<32768?(Chunk.Content.Size-Chunk_Offset):32768);
+                size_t BytesRead=Global->In.Read(&Buffer[0], (Chunk.Content.Size-Chunk_Offset)<Buffer.size()?(size_t)(Chunk.Content.Size-Chunk_Offset):Buffer.size());
                 if (BytesRead==0)
                     throw exception_write("Can not read input file, output file may be CORRUPTED");
-                size_t BytesWritten=Global->Out.Write(Buffer, BytesRead);
+                Write_Checked(&Buffer[0], BytesRead);
                 Chunk_Offset+=BytesRead;
 
                 Riff_Base* Temp=Parent;
@@ -469,29 +466,42 @@ bool Riff_Base::WriteOut (bool Refactorize)
                 Global->CS.Leave();
 
             }
-            delete[] Buffer;
         }
         else if (Chunk.Content.Size)
-            Global->Out.Write(Chunk.Content.Buffer, Chunk.Content.Size);
-        if (Chunk.Content.Size%2)
-            Global->Out.Write((int8u*)"\x00", 1);
+            Write_Checked(Chunk.Content.Buffer, (size_t)Chunk.Content.Size);
+        if (Padding_Get())
+            Write_Checked((const int8u*)"\x00", 1);
     }
     else
-        Global->Out.GoTo(Chunk.Content.Size+((Chunk.Content.Size%2)?1:0), File::FromCurrent);
+        Global->Out.GoTo(Chunk.Content.Size+Padding_Get(), File::FromCurrent);
 
     return true;
+}
+
+//---------------------------------------------------------------------------
+int64u Riff_Base::Padding_Get ()
+{
+    if (Chunk.Header.IsOpaqueData && Parent && !Parent->Parent)
+        return 0; //Null bytes at the end of the file, this is not a real chunk
+
+    return Chunk.Content.Size%2;
+}
+
+//---------------------------------------------------------------------------
+void Riff_Base::Write_Checked (const int8u* Buffer, size_t Buffer_Size)
+{
+    if (Buffer_Size && Global->Out.Write(Buffer, Buffer_Size)!=Buffer_Size)
+        throw exception_write("Can not write output file (disk full?)");
 }
 
 //---------------------------------------------------------------------------
 void Riff_Base::Read_Internal_ReadAllInBuffer ()
 {
     //Creating buffer
-    if (Chunk.Content.Size==0) //Chunk.Content.Size may be set to something else for customizing
-        Chunk.Content.Size=Chunk.Content.Size;
     if (Chunk.Content.Size>0x1000000)
         throw exception_read_chunk("non-video data exceeds available memory");
 
-    delete Chunk.Content.Buffer; Chunk.Content.Buffer=NULL;
+    delete[] Chunk.Content.Buffer; Chunk.Content.Buffer=NULL;
 
     try
     {
@@ -540,7 +550,6 @@ void Riff_Base::Modify (int32u Chunk_Name_1, int32u Chunk_Name_2, int32u Chunk_N
 void Riff_Base::Modify_Internal_Subs (int32u Chunk_Name_1, int32u Chunk_Name_2, int32u Chunk_Name_3)
 {
     //Parsing subs
-    bool Sub_IsFound=false;
     size_t Sub_Pos=0;
     for (; Sub_Pos<Subs.size(); Sub_Pos++)
         if (Subs[Sub_Pos]->Chunk.Header.Name==Chunk_Name_1)
@@ -551,7 +560,6 @@ void Riff_Base::Modify_Internal_Subs (int32u Chunk_Name_1, int32u Chunk_Name_2, 
     if (Sub_Pos>=Subs.size())
     {
         Sub_Pos=Subs.size();
-        OldContentSize=0;
         if (!Insert(Chunk_Name_1))
             return; //Inserting is not supported
         Modify_Internal_Subs(Chunk_Name_1, Chunk_Name_2, Chunk_Name_3);
@@ -560,7 +568,7 @@ void Riff_Base::Modify_Internal_Subs (int32u Chunk_Name_1, int32u Chunk_Name_2, 
     else
     {
         //Modifying
-        OldContentSize=Subs[Sub_Pos]->Chunk.Header.Size()+Subs[Sub_Pos]->Chunk.Content.Size;
+        OldContentSize=Subs[Sub_Pos]->Chunk.TotalSize(); //Including padding
         Subs[Sub_Pos]->Modify(Chunk_Name_2, Chunk_Name_3, 0x00000000);
     }
 
@@ -568,7 +576,7 @@ void Riff_Base::Modify_Internal_Subs (int32u Chunk_Name_1, int32u Chunk_Name_2, 
         Chunk.Content.IsModified=true;
     if (Subs[Sub_Pos]->Chunk.Content.Size_IsModified || Subs[Sub_Pos]->Chunk.Content.IsRemovable)
     {
-        int64u NewContentSize=Subs[Sub_Pos]->Chunk.Content.IsRemovable?0:(Subs[Sub_Pos]->Chunk.Header.Size()+Subs[Sub_Pos]->Chunk.Content.Size);
+        int64u NewContentSize=Subs[Sub_Pos]->Chunk.Content.IsRemovable?0:Subs[Sub_Pos]->Chunk.TotalSize();
         if (Sub_Pos+1<Subs.size() && Subs[Sub_Pos+1]->Chunk.IsFiller())
         {
             if (NewContentSize>OldContentSize) //Bigger
@@ -582,8 +590,10 @@ void Riff_Base::Modify_Internal_Subs (int32u Chunk_Name_1, int32u Chunk_Name_2, 
                 }
                 else
                 {
-                    Chunk.Content.Size-=Subs[Sub_Pos+1]->Chunk.Header.Size()+Subs[Sub_Pos+1]->Chunk.Content.Size;
+                    Chunk.Content.Size+=AdditionalSize;
+                    Chunk.Content.Size-=Subs[Sub_Pos+1]->Chunk.TotalSize();
                     Chunk.Content.Size_IsModified=true;
+                    delete Subs[Sub_Pos+1];
                     Subs.erase(Subs.begin()+Sub_Pos+1);
                 }
             }
@@ -607,8 +617,8 @@ void Riff_Base::Modify_Internal_Subs (int32u Chunk_Name_1, int32u Chunk_Name_2, 
     {
         Chunk.Content.IsModified=true;
         Chunk.Content.Size_IsModified=true;
+        delete Subs[Sub_Pos];
         Subs.erase(Subs.begin()+Sub_Pos);
-        Sub_Pos--;
         if (Subs.empty())
             Chunk.Content.IsRemovable=true;
     }
@@ -649,6 +659,7 @@ bool Riff_Base::Insert (int32u Chunk_Name)
             }
             else if (NewRiff->Chunk.TotalSize()==Subs[Chunk_Pos]->Chunk.TotalSize()) //Equal to junk chunk size
             {
+                delete Subs[Chunk_Pos];
                 Subs.erase(Subs.begin()+Chunk_Pos);
             }
             else //Bigger than next junk chunk content size
@@ -656,6 +667,7 @@ bool Riff_Base::Insert (int32u Chunk_Name)
                 Chunk.Content.Size+=NewRiff->Chunk.TotalSize();
                 Chunk.Content.Size-=Subs[Chunk_Pos]->Chunk.TotalSize();
                 Chunk.Content.Size_IsModified=true;
+                delete Subs[Chunk_Pos];
                 Subs.erase(Subs.begin()+Chunk_Pos);
             }
         }
@@ -778,16 +790,29 @@ void Riff_Base::Write ()
             throw exception_write("Can not write input file, file may be CORRUPTED");
         else
         {
-            File::Delete(Global->File_Name);
+            File::Delete(Global->File_Name+".tmp");
             throw exception_write("Can not write temporary file");
         }
         return;
     }
-    Global->Out.Truncate();
+    int64u File_Size_Expected=Global->Out.Position_Get();
 
     //Cleanup
     Global->In.Close();
     Global->Out.Close();
+
+    //Checking the size after having closed the file, because last bytes may be written only at this moment
+    int64u File_Size_Written=File::Size_Get(Global->File_Name+(CloseIn?"":".tmp"));
+    if (File_Size_Written<File_Size_Expected)
+        throw exception_write("Can not write output file (disk full?)");
+    if (File_Size_Written>File_Size_Expected)
+    {
+        if (!Global->Out.Open(Global->File_Name+(CloseIn?"":".tmp"), File::Access_Read_Write)
+         || !Global->Out.GoTo(File_Size_Expected)
+         || !Global->Out.Truncate())
+            throw exception_write("Can not truncate output file");
+        Global->Out.Close();
+    }
 
     if (!CloseIn)
     {

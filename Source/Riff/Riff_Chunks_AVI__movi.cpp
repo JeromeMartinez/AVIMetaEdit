@@ -21,7 +21,7 @@
 void Riff_AVI__movi::Read_Internal ()
 {
     //Filling
-    Global->AVI__movi=new Riff_Base::global::chunk_AVI__movi;
+    delete Global->AVI__movi; Global->AVI__movi=new Riff_Base::global::chunk_AVI__movi;
     Global->AVI__movi->File_Offset=Global->In.Position_Get();
     Global->AVI__movi->Size=Chunk.Content.Size;
     Global->AVI__movi_Pointers.insert(this);

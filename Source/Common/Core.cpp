@@ -36,6 +36,47 @@ using namespace std;
 //---------------------------------------------------------------------------
 
 //***************************************************************************
+// Helpers
+//***************************************************************************
+
+//---------------------------------------------------------------------------
+static string XML_Encode(const string &Value)
+{
+    string ToReturn;
+    for (size_t Pos=0; Pos<Value.size(); Pos++)
+        switch (Value[Pos])
+        {
+            case '&'  : ToReturn+="&amp;"; break;
+            case '<'  : ToReturn+="&lt;"; break;
+            case '>'  : ToReturn+="&gt;"; break;
+            case '"'  : ToReturn+="&quot;"; break;
+            case '\'' : ToReturn+="&apos;"; break;
+            case '\r' : ToReturn+="&#x0d;"; break;
+            case '\n' : ToReturn+="&#x0a;"; break;
+            default   : ToReturn+=Value[Pos];
+        }
+    return ToReturn;
+}
+
+//---------------------------------------------------------------------------
+static string XML_Text_Get(TiXmlElement* Element)
+{
+    string ToReturn;
+    for (TiXmlNode* Node=Element->FirstChild(); Node; Node=Node->NextSibling())
+    {
+        if (Node->ToText())
+            ToReturn+=Node->ValueStr();
+        else if (Node->ToElement() && Node->ValueStr()=="br") //Line separator in files from previous versions, "\r" may be kept before it
+        {
+            if (!ToReturn.empty() && (ToReturn[ToReturn.size()-1]=='\r' || ToReturn[ToReturn.size()-1]=='\n') && Node->PreviousSibling() && Node->PreviousSibling()->ToText())
+                ToReturn.resize(ToReturn.size()-1);
+            ToReturn+='\n';
+        }
+    }
+    return ToReturn;
+}
+
+//***************************************************************************
 // Constructor/Destructor
 //***************************************************************************
 
@@ -553,7 +594,7 @@ ZtringList Core::Menu_File_Undo_ListBackupFiles()
 string Core::Menu_File_Undo_ListModifiedFiles(size_t Pos)
 {
     //Retrieving file name
-    if (Pos>BackupFiles.size())
+    if (Pos>=BackupFiles.size())
         return string();    
     Ztring FileName=BackupFiles[Pos];
 
@@ -578,7 +619,10 @@ string Core::Menu_File_Undo_ListModifiedFiles(size_t Pos)
         Buffer_Offset+=BytesRead;
     }
     if (Buffer_Offset<F_Size)
+    {
+        delete[] Buffer;
         return string();
+    }
     Buffer[Buffer_Offset]='\0';
 
     //Filling
@@ -642,7 +686,7 @@ string Core::Menu_File_Undo_ListModifiedFiles(size_t Pos)
 void Core::Menu_File_Undo_SelectBackupFile(size_t Pos)
 {
     //Integrity
-    if (Pos>BackupFiles.size())
+    if (Pos>=BackupFiles.size())
         return;    
 
     //Backuping
@@ -865,8 +909,12 @@ int Core::Menu_File_Import_Core(const string &FileName)
          && Buffer[4]=='l'
         )
         {
+            bool Condense_Save=TiXmlBase::IsWhiteSpaceCondensed();
+            TiXmlBase::SetCondenseWhiteSpace(false); //Values must not be modified
             TiXmlDocument document(FileName);
-            if (document.LoadFile())
+            bool IsLoaded=document.LoadFile();
+            TiXmlBase::SetCondenseWhiteSpace(Condense_Save);
+            if (IsLoaded)
             {
 	            TiXmlElement* Root=document.FirstChildElement("conformance_point_document");
 	            if (Root)
@@ -874,16 +922,17 @@ int Core::Menu_File_Import_Core(const string &FileName)
 		            TiXmlElement* File=Root->FirstChildElement("File");
                     while (File)
 	                {
-                        string FileName=File->Attribute("name");
+                        const char* FileName_Attribute=File->Attribute("name");
+                        string FileName=FileName_Attribute?FileName_Attribute:"";
                         
-                        TiXmlElement* Core=File->FirstChildElement("Core");
+                        TiXmlElement* Core=FileName.empty()?NULL:File->FirstChildElement("Core");
 		                if (Core)
 		                {
 			                TiXmlElement* Element=Core->FirstChildElement();
 			                while (Element)
 			                {
                                 string Field=Element->ValueStr();
-                                string Value=Element->GetText();
+                                string Value=XML_Text_Get(Element);
                                 if (!Field.empty())
                                     In_Core_Add(FileName, Field=="TimeReference_translated"?"TimeReference (translated)":Field.c_str(), Value); 
                                 Element=Element->NextSiblingElement();
@@ -1442,24 +1491,17 @@ void Core::Batch_Launch_Core(handlers::iterator &Handler)
         
         //Preparing XML file
         string Content;
-        Content+=" <File name=\"";Content+=List_Content[0];Content+="\">";Content+=EOL;
+        Content+=" <File name=\"";Content+=XML_Encode(List_Content[0]);Content+="\">";Content+=EOL;
         if (Core.find(',')!=string::npos)
         {
             Content+="  <Core>";Content+=EOL;
             for (size_t Header_Pos=1; Header_Pos<Out_Core_CSV_File_Header.size(); Header_Pos++)
                 if (Header_Pos<List_Content.size() && !List_Content[Header_Pos].empty())
                 {
-                    List_Content[Header_Pos].FindAndReplace("\r", "&#x0d;", 0, Ztring_Recursive);
-                    List_Content[Header_Pos].FindAndReplace("\n", "&#x0a;", 0, Ztring_Recursive);
-                    List_Content[Header_Pos].FindAndReplace("&", "&amp;", 0, Ztring_Recursive);
-                    List_Content[Header_Pos].FindAndReplace("<", "&lt;", 0, Ztring_Recursive);
-                    List_Content[Header_Pos].FindAndReplace(">", "&gt;", 0, Ztring_Recursive);
-                    List_Content[Header_Pos].FindAndReplace("\"", "&quot;", 0, Ztring_Recursive);
-                    List_Content[Header_Pos].FindAndReplace("'", "&apos;", 0, Ztring_Recursive);
                     Out_Core_CSV_File_Header[Header_Pos].FindAndReplace(" ", "_", 0, Ztring_Recursive);
                     Out_Core_CSV_File_Header[Header_Pos].FindAndReplace("(", "", 0, Ztring_Recursive);
                     Out_Core_CSV_File_Header[Header_Pos].FindAndReplace(")", "", 0, Ztring_Recursive);
-                    Content+="   <"+Out_Core_CSV_File_Header[Header_Pos]+">"+List_Content[Header_Pos]+"</"+Out_Core_CSV_File_Header[Header_Pos]+">"+EOL;
+                    Content+="   <"+Out_Core_CSV_File_Header[Header_Pos]+">"+XML_Encode(List_Content[Header_Pos])+"</"+Out_Core_CSV_File_Header[Header_Pos]+">"+EOL;
                 }
             Content+="  </Core>";Content+=EOL;
         }
@@ -1481,16 +1523,15 @@ void Core::Batch_Launch_Core(handlers::iterator &Handler)
         string Content;
         Content+="<?xml version=\"1.0\" encoding=\"UTF-8\"?>";Content+=EOL;
         Content+="<conformance_point_document>";Content+=EOL;
-        Content+=" <File name=\"";Content+=List_Content[0];Content+="\">";Content+=EOL;
+        Content+=" <File name=\"";Content+=XML_Encode(List_Content[0]);Content+="\">";Content+=EOL;
         Content+="  <Core>";Content+=EOL;
         for (size_t Header_Pos=1; Header_Pos<Out_Core_CSV_File_Header.size(); Header_Pos++)
             if (Header_Pos<List_Content.size() && !List_Content[Header_Pos].empty())
             {
-                List_Content[Header_Pos].FindAndReplace(EOL, "<br />", 0, Ztring_Recursive);
                 Out_Core_CSV_File_Header[Header_Pos].FindAndReplace(" ", "_", 0, Ztring_Recursive);
                 Out_Core_CSV_File_Header[Header_Pos].FindAndReplace("(", "", 0, Ztring_Recursive);
                 Out_Core_CSV_File_Header[Header_Pos].FindAndReplace(")", "", 0, Ztring_Recursive);
-                Content+="   <"+Out_Core_CSV_File_Header[Header_Pos]+">"+List_Content[Header_Pos]+"</"+Out_Core_CSV_File_Header[Header_Pos]+">"+EOL;
+                Content+="   <"+Out_Core_CSV_File_Header[Header_Pos]+">"+XML_Encode(List_Content[Header_Pos])+"</"+Out_Core_CSV_File_Header[Header_Pos]+">"+EOL;
             }
         Content+="  </Core>";Content+=EOL;
         Content+=" </File>";Content+=EOL;

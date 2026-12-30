@@ -37,4 +37,14 @@ void Riff_AVIX::Insert_Internal (int32u Chunk_Name_Insert, Riff_Base* &Chunk, si
         case Elements::AVIX_movi : Chunk=new Riff_AVI__movi(this); break;
         default                  : ;
     }
+    switch (Chunk_Name_Insert&0x0000FFFF)
+    {
+        case Elements::AVI__movi___ix : Chunk=new Riff_AVI__movi___ix(this); break;
+        default                     : ;
+    }
+    switch (Chunk_Name_Insert&0xFFFF0000)
+    {
+        case Elements::AVI__movi_ix__ : Chunk=new Riff_AVI__movi___ix(this); break;
+        default                     : ;
+    }
 }

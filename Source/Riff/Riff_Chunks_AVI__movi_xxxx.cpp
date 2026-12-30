@@ -29,7 +29,7 @@ void Riff_AVI__movi_xxxx::Read_Internal ()
     //Finding chunkID position
     size_t Pos=( (Chunk.Header.Name>>24)      -'0')*10
               +(((Chunk.Header.Name>>16)&0xFF)-'0');
-    if (Pos>Global->AVI__hdrl_strl_strf.size())
+    if (Pos>=Global->AVI__hdrl_strl_strf.size())
         throw exception_valid("incohernecy between header and content ChunkId");
     
     //Reading

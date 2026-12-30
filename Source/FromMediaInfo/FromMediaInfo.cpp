@@ -57,7 +57,7 @@ Ztring Duration_Duration3(int64s MS)
             DurationString3+=Ztring(__T("0"))+Ztring::ToZtring(HH)+__T(":");
         else
             DurationString3+=Ztring::ToZtring(HH)+__T(":");
-        MS-=HH*60*60*1000;
+        MS-=((int64s)HH)*60*60*1000;
     }
     else
     {

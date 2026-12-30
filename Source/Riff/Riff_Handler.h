@@ -132,12 +132,14 @@ private:
     string Field_Get                                        (const string &Field);
     int32u Chunk_Name2_Get                                  (const string &Field);
     int32u Chunk_Name3_Get                                  (const string &Field);
+    vector<string> Fields_Get                               (); //All fields which may be written, including not listed INFO ones
 
     //---------------------------------------------------------------------------
     //Internal
     ZenLib::File    In;
     ZenLib::File    Out;
     Ztring          Core_FromFile;
+    Ztring          MD5Generated_BeforeSave; //Audio and video data are not modified by Save(), so value is still valid after it
     Riff*           Chunks;
     bool            File_IsValid;
     bool            File_IsCanceled;

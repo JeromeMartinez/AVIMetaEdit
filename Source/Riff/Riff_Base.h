@@ -315,6 +315,7 @@ public:
         {
             delete AVI_; //AVI_=NULL;
             delete AVI__hdrl; //AVI__hdrl=NULL;
+            delete AVI__hdrl_avih; //AVI__hdrl_avih=NULL;
             delete AVI__hdrl_dmlh; //AVI__hdrl_dmlh=NULL;
             delete AVI__movi; //AVI__movi=NULL;
             delete Tdat; //Tdat=NULL;
@@ -322,6 +323,8 @@ public:
             delete  XMP; // XMP=NULL;
             delete aXML; //aXML=NULL;
             delete iXML; //iXML=NULL;
+            delete MD5Stored; //MD5Stored=NULL;
+            delete MD5Generated; //MD5Generated=NULL;
             for (size_t Pos=0; Pos<AVI__hdrl_strl_strh.size(); Pos++)
                 delete AVI__hdrl_strl_strh[Pos]; //AVI__hdrl_strl_sthr[Pos]=NULL
             for (size_t Pos=0; Pos<AVI__hdrl_strl_strf.size(); Pos++)
@@ -429,6 +432,8 @@ public:
 
     //---------------------------------------------------------------------------
     //Data
+    int64u Padding_Get          (); //Size of the padding after the content
+    void   Write_Checked        (const int8u* Buffer, size_t Buffer_Size); //Throws if data can not be written
     int64u Block_Size_Get       ();
     int64u Block_Size_Get       (int32u Element);
     size_t Subs_Pos_Get         (int32u Element);

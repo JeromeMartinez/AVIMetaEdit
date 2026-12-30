@@ -13,6 +13,7 @@
 #include "FromMediaInfo/FromMediaInfo.h"
 #include <sstream>
 #include <iostream>
+#include <algorithm>
 #include "ZenLib/ZtringListList.h"
 #include "ZenLib/File.h"
 #include "ZenLib/Dir.h"
@@ -234,6 +235,8 @@ bool Riff_Handler::Open(const string &FileName)
         Chunks->Read(Chunk);
         if (Chunks->Global->AVI__hdrl_strl_strh.size()!=Chunks->Global->AVI__hdrl_strl_strf.size())
             throw exception_read_chunk("Coherency problem during strl parsing");
+        if (Chunks->Global->AVI__hdrl_avih==NULL)
+            throw exception_valid("avih chunk is missing");
         File_IsValid=true;
     }
     catch (exception_canceled &)
@@ -274,11 +277,13 @@ bool Riff_Handler::Open(const string &FileName)
         if (Chunks->Global->GenerateMD5)
         {
             Ztring MD5_Total;
+            bool   MD5_IsPresent=false;
             for (size_t Pos=0; Pos<Chunks->Global->AVI__hdrl_strl_strf.size(); Pos++)
             {
-                Ztring MD5_PerItem;
+                Ztring MD5_PerItem(32, '0'); //Stream without data, same value as when it is read from the MD5 chunk
                 if (Chunks->Global->AVI__hdrl_strl_strf[Pos]->MD5)
                 {
+                    MD5_IsPresent=true;
                     int8u Digest[16];
                     MD5Final(Digest, Chunks->Global->AVI__hdrl_strl_strf[Pos]->MD5);
                     int128u DigestI=BigEndian2int128u(Digest);
@@ -290,13 +295,20 @@ bool Riff_Handler::Open(const string &FileName)
                     MD5_Total+=__T(" / ");
                 MD5_Total+=MD5_PerItem;
             }
+            if (!MD5_IsPresent)
+                MD5_Total.clear();
             MD5_Total.MakeLowerCase();
             Chunks->Global->MD5Generated=new Riff_Base::global::chunk_strings;
             Chunks->Global->MD5Generated->Strings["md5generated"]=MD5_Total;
         }
+        else if (!MD5Generated_BeforeSave.empty())
+        {
+            Chunks->Global->MD5Generated=new Riff_Base::global::chunk_strings;
+            Chunks->Global->MD5Generated->Strings["md5generated"]=MD5Generated_BeforeSave;
+        }
 
         //MD5 verification
-        if (Chunks->Global->VerifyMD5)
+        if (Chunks->Global->VerifyMD5 && Chunks->Global->MD5Generated)
         {
             //Removing all MD5 related info
             Ztring PerFile_Error_Temp=PerFile_Error.str();
@@ -313,7 +325,7 @@ bool Riff_Handler::Open(const string &FileName)
                 Information<<Chunks->Global->File_Name<<": MD5, no existing MD5 chunk"<<endl;
                 PerFile_Information<<"MD5, no existing MD5 chunk"<<endl;
             }
-            else if (Chunks->Global->MD5Generated && Chunks->Global->MD5Generated->Strings["md5generated"]!=Chunks->Global->MD5Stored->Strings["md5stored"])
+            else if (Chunks->Global->MD5Generated->Strings["md5generated"]!=Chunks->Global->MD5Stored->Strings["md5stored"])
             {
                 Errors<<Chunks->Global->File_Name<<": MD5, failed verification"<<endl;
                 PerFile_Error.str(string());
@@ -325,8 +337,8 @@ bool Riff_Handler::Open(const string &FileName)
                 PerFile_Information.str(string());
                 PerFile_Information<<"MD5, verified"<<endl;
             }
-            }
-        if (EmbedMD5
+        }
+        if (EmbedMD5 && Chunks->Global->GenerateMD5
          && Chunks->Global->MD5Generated && !Chunks->Global->MD5Generated->Strings["md5generated"].empty()
          && (!(Chunks->Global->MD5Stored && !Chunks->Global->MD5Stored->Strings["md5stored"].empty())
           || EmbedMD5_AuthorizeOverWritting))
@@ -398,7 +410,7 @@ bool Riff_Handler::Open(const string &FileName)
                                                             if (Chunks->Global->AVI__hdrl_strl_strf[Pos]->Width)
                                                                 MediaInfo_Video_Width+=Ztring().From_Number(Chunks->Global->AVI__hdrl_strl_strf[Pos]->Width);
                                                             if (Chunks->Global->AVI__hdrl_strl_strf[Pos]->Height)
-                                                                MediaInfo_Video_Height+=Ztring().From_Number(Chunks->Global->AVI__hdrl_strl_strf[Pos]->Height);
+                                                                MediaInfo_Video_Height+=Ztring().From_Number(((int32s)Chunks->Global->AVI__hdrl_strl_strf[Pos]->Height)<0?(0-Chunks->Global->AVI__hdrl_strl_strf[Pos]->Height):Chunks->Global->AVI__hdrl_strl_strf[Pos]->Height); //Negative value means top-down
                                                             if (Chunks->Global->AVI__hdrl_strl_strf[Pos]->BitCount)
                                                             {
                                                                 if (Chunks->Global->AVI__hdrl_strl_strf[Pos]->BitCount<16)
@@ -427,10 +439,6 @@ bool Riff_Handler::Open(const string &FileName)
 //---------------------------------------------------------------------------
 bool Riff_Handler::Save()
 {
-    Chunks->Global->CS.Enter();
-    Chunks->Global->Progress=(float)0.05;
-    Chunks->Global->CS.Leave();
-    
     //Init
     PerFile_Error.str(string());
 
@@ -441,6 +449,10 @@ bool Riff_Handler::Save()
         return false;
     }
 
+    Chunks->Global->CS.Enter();
+    Chunks->Global->Progress=(float)0.05;
+    Chunks->Global->CS.Leave();
+
     //Write only if modified
     if (!IsModified_Get())
     {
@@ -449,12 +461,10 @@ bool Riff_Handler::Save()
     }
 
     //Modifying the chunks in memory
-    for (size_t Fields_Pos=0; Fields_Pos<Fields_Max; Fields_Pos++)
-        for (size_t Pos=0; Pos<xxxx_Strings_Size[Fields_Pos]; Pos++)
-        {
-            if (!IsOriginal(xxxx_Strings[Fields_Pos][Pos], Get(xxxx_Strings[Fields_Pos][Pos])))
-                Chunks->Modify(Elements::AVI_, Chunk_Name2_Get(xxxx_Strings[Fields_Pos][Pos]), Chunk_Name3_Get(xxxx_Strings[Fields_Pos][Pos]));
-        }
+    vector<string> Fields=Fields_Get();
+    for (size_t Pos=0; Pos<Fields.size(); Pos++)
+        if (!IsOriginal(Fields[Pos], Get(Fields[Pos])))
+            Chunks->Modify(Elements::AVI_, Chunk_Name2_Get(Fields[Pos]), Chunk_Name3_Get(Fields[Pos]));
 
     //Opening files
     if (!Chunks->Global->In.Open(Chunks->Global->File_Name))
@@ -491,6 +501,7 @@ bool Riff_Handler::Save()
     {
         Chunks->Global->In.Close();
         Chunks->Global->Out.Close();
+        File::Delete(Chunks->Global->File_Name+".tmp");
         Errors<<Chunks->Global->File_Name<<": "<<e.what()<<endl;
         PerFile_Error<<e.what()<<endl;
         return false;
@@ -503,16 +514,19 @@ bool Riff_Handler::Save()
 
     //Loading the new file (we are verifying the integraty of the generated file)
     string FileName=Chunks->Global->File_Name;
-    bool GenerateMD5_Temp=Chunks->Global->GenerateMD5;
+    bool GenerateMD5_Temp=GenerateMD5;
     GenerateMD5=false;
-    if (!Open(FileName) && Chunks==NULL) //There may be an error but file is open (eg MD5 error)
+    MD5Generated_BeforeSave=Get("MD5Generated");
+    Open(FileName);
+    GenerateMD5=GenerateMD5_Temp;
+    MD5Generated_BeforeSave.clear();
+    Chunks->Global->GenerateMD5=GenerateMD5;
+    if (!File_IsValid)
     {
         Errors<<FileName<<": WARNING, the resulting file can not be validated, file may be CORRUPTED"<<endl;
         PerFile_Error<<"WARNING, the resulting file can not be validated, file may be CORRUPTED"<<endl;
-        Chunks->Global->GenerateMD5=GenerateMD5_Temp;
         return false;
     }
-    GenerateMD5=GenerateMD5_Temp;
 
     CriticalSectionLocker(Chunks->Global->CS);
     Chunks->Global->Progress=1;
@@ -523,15 +537,13 @@ bool Riff_Handler::Save()
 //---------------------------------------------------------------------------
 bool Riff_Handler::BackToLastSave()
 {
-    for (size_t Fields_Pos=0; Fields_Pos<Fields_Max; Fields_Pos++)
-        for (size_t Pos=0; Pos<xxxx_Strings_Size[Fields_Pos]; Pos++)
+    vector<string> Fields=Fields_Get();
+    for (size_t Pos=0; Pos<Fields.size(); Pos++)
+        if (!IsOriginal(Fields[Pos], Get(Fields[Pos])))
         {
-            if (!IsOriginal(xxxx_Strings[Fields_Pos][Pos], Get(xxxx_Strings[Fields_Pos][Pos])))
-            {
-                ZtringList HistoryList; HistoryList.Write(History(xxxx_Strings[Fields_Pos][Pos]));
-                if (!HistoryList.empty())
-                    Set(xxxx_Strings[Fields_Pos][Pos], HistoryList[0], rules());
-            }
+            ZtringList HistoryList; HistoryList.Write(History(Fields[Pos]));
+            if (!HistoryList.empty())
+                Set(Fields[Pos], HistoryList[0], rules());
         }
 
     Chunks->IsModified_Clear();
@@ -599,13 +611,23 @@ bool Riff_Handler::Set(const string &Field_, const string &Value_, rules Rules)
         }
     }
 
+    //Testing if the field is supported by this format
+    Riff_Base::global::chunk_strings** Chunk_Strings=chunk_strings_Get(Field);
+    if (!Chunk_Strings)
+    {
+        if (Value.empty())
+            return true; //Nothing to do
+        Errors<<Chunks->Global->File_Name<<": "<<Field_<<" is not supported"<<endl;
+        return false;
+    }
+
     //Testing validity
     if (!IsValid(Field, Value, Rules)
      && !IsOriginal(Field, Value))
         return false;
 
     //Setting it
-    bool ToReturn=Set(Field, Value, *chunk_strings_Get(Field), Chunk_Name2_Get(Field), Chunk_Name3_Get(Field)); 
+    bool ToReturn=Set(Field, Value, *Chunk_Strings, Chunk_Name2_Get(Field), Chunk_Name3_Get(Field)); 
     
     //Special cases - After
     if (ToReturn && Field=="originator")
@@ -798,7 +820,7 @@ bool Riff_Handler::IsValid(const string &Field_, const string &Value_, rules Rul
 
     else if (Field=="ICMD" && Rules.INFO_Req)
     {
-        if (Value.find_first_of("\r\n"))
+        if (Value.find_first_of("\r\n")!=string::npos)
         {
             Errors<<(Chunks?Chunks->Global->File_Name:"")<<": malformed input (ICMD="<<Value<<", carriage return are not acceptable)"<<endl;
             return false;
@@ -852,9 +874,9 @@ bool Riff_Handler::IsValid(const string &Field_, const string &Value_, rules Rul
                              if (Value[7]!='-') //Hyphen
                             Message="8th character must be '-' (INFO Recommandations)";
                         else if (Value[8]< '0' || Value[8]> '3') //Day
-                            Message="9th and 10th characters (Day) must be between '01' and '23' (INFO Recommandations)";
+                            Message="9th and 10th characters (Day) must be between '01' and '31' (INFO Recommandations)";
                         else if ((Value[9]< (Value[8]=='0'?'1':'0')) || (Value[9]> (Value[8]=='3'?'1':'9'))) //Only 01-31 //Day
-                            Message="9th and 10th characters (Day) must be between '01' and '23' (INFO Recommandations)";
+                            Message="9th and 10th characters (Day) must be between '01' and '31' (INFO Recommandations)";
                     }
                 }
             }
@@ -891,9 +913,9 @@ bool Riff_Handler::IsValid(const string &Field_, const string &Value_, rules Rul
                 if (Field=="ISMP")
                     Message="format must be HH:MM:SS.FF (INFO Requirements)";
                 else
-                    Message="format must be HH:MM:SS:FF of HH:MM:SS;FF";
+                    Message="format must be HH:MM:SS:FF or HH:MM:SS;FF";
             }
-            else if (!MediaInfo_Video_FrameRate.empty() && Ztring(Value.substr(9)).To_int8u()>=MediaInfo_Video_FrameRate.To_float32())
+            else if (!MediaInfo_Video_FrameRate.empty() && Ztring(Value.substr(Value.size()-2)).To_int8u()>=MediaInfo_Video_FrameRate.To_float32())
             {
                 Message="frame number must not be more or equal to frame rate";
                 if (Field=="ISMP")
@@ -903,9 +925,9 @@ bool Riff_Handler::IsValid(const string &Field_, const string &Value_, rules Rul
 
         if (Rules.USNA_Rec)
         {
-            if (Value.empty())
+            if (Value.size()<2 || MediaInfo_Video_FrameRate.empty())
                 {}
-            else if (Ztring(Value.substr(9)).To_int8u()>=MediaInfo_Video_FrameRate.To_float32())
+            else if (Ztring(Value.substr(Value.size()-2)).To_int8u()>=MediaInfo_Video_FrameRate.To_float32())
                 Message="frame number must not be more or equal to frame rate (U.S. National Archives Recommandations)";
         }
 
@@ -1062,7 +1084,7 @@ string Riff_Handler::Core_Header()
         }
 
     //Remove the extra ","
-    if (ToReturn.empty())
+    if (!ToReturn.empty())
         ToReturn.resize(ToReturn.size()-1);
 
     return ToReturn;
@@ -1238,13 +1260,12 @@ void Riff_Handler::Cancel()
 //---------------------------------------------------------------------------
 bool Riff_Handler::IsModified_Get()
 {
-    bool ToReturn=false;
-    for (size_t Fields_Pos=0; Fields_Pos<Fields_Max; Fields_Pos++)
-        for (size_t Pos=0; Pos<xxxx_Strings_Size[Fields_Pos]; Pos++)
-            if (IsModified(xxxx_Strings[Fields_Pos][Pos]))
-                ToReturn=true;
+    vector<string> Fields=Fields_Get();
+    for (size_t Pos=0; Pos<Fields.size(); Pos++)
+        if (IsModified(Fields[Pos]))
+            return true;
 
-    return ToReturn;
+    return false;
 }
 
 //---------------------------------------------------------------------------
@@ -1399,8 +1420,8 @@ void Riff_Handler::Options_Update()
     Chunks->Global->EmbedMD5=EmbedMD5;
     Chunks->Global->EmbedMD5_AuthorizeOverWritting=EmbedMD5_AuthorizeOverWritting;
 
-    //MD5
-    if (Chunks->Global->VerifyMD5)
+    //MD5, only if already computed (else it is done during the parsing)
+    if (Chunks->Global->VerifyMD5 && File_IsValid && Chunks->Global->MD5Generated)
     {
         //Removing all MD5 related info
         Ztring PerFile_Error_Temp=PerFile_Error.str();
@@ -1412,14 +1433,14 @@ void Riff_Handler::Options_Update()
         PerFile_Information.str(PerFile_Information_Temp);
         
         //Checking
-        Ztring md5generated(Chunks->Global->MD5Generated?Chunks->Global->MD5Generated->Strings["md5generated"]:Ztring()); md5generated.MakeLowerCase();
+        Ztring md5generated(Chunks->Global->MD5Generated->Strings["md5generated"]); md5generated.MakeLowerCase();
         Ztring md5stored(Chunks->Global->MD5Stored?Chunks->Global->MD5Stored->Strings["md5stored"]:Ztring()); md5stored.MakeLowerCase();
         if (!(Chunks->Global->MD5Stored && !md5stored.empty()))
         {
             Information<<Chunks->Global->File_Name<<": MD5, no existing MD5 chunk"<<endl;
             PerFile_Information<<"MD5, no existing MD5 chunk"<<endl;
         }
-        else if (Chunks->Global->MD5Generated && md5generated!=md5stored)
+        else if (md5generated!=md5stored)
         {
             Errors<<Chunks->Global->File_Name<<": MD5, failed verification"<<endl;
             PerFile_Error.str(string());
@@ -1477,12 +1498,33 @@ Riff_Base::global::chunk_strings** Riff_Handler::chunk_strings_Get(const string 
     else if (Field_Lowered=="tdat" || Field_Lowered=="rn_a" || Field_Lowered=="rn_o" || Field_Lowered=="tc_a" || Field_Lowered=="tc_o")
         return &Chunks->Global->Tdat;
     
+    //bext related, not supported
+    else if (Field_Lowered=="umid" || Field_Lowered=="bext")
+        return NULL;
+
     //INFO
     else if (Field.size()==4)
         return &Chunks->Global->INFO;
     
     //Unknown
     return NULL;
+}
+
+//---------------------------------------------------------------------------
+vector<string> Riff_Handler::Fields_Get()
+{
+    vector<string> ToReturn;
+    for (size_t Fields_Pos=0; Fields_Pos<Fields_Max; Fields_Pos++)
+        for (size_t Pos=0; Pos<xxxx_Strings_Size[Fields_Pos]; Pos++)
+            ToReturn.push_back(xxxx_Strings[Fields_Pos][Pos]);
+
+    //INFO fields not in the list but set by the user
+    if (Chunks && Chunks->Global && Chunks->Global->INFO)
+        for (map<string, ZtringList>::iterator Item=Chunks->Global->INFO->Histories.begin(); Item!=Chunks->Global->INFO->Histories.end(); Item++)
+            if (Item->first.size()==4 && find(ToReturn.begin(), ToReturn.end(), Item->first)==ToReturn.end())
+                ToReturn.push_back(Item->first);
+
+    return ToReturn;
 }
 
 //---------------------------------------------------------------------------

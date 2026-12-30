@@ -36,7 +36,7 @@ void Riff_AVI__hdrl_strl_indx::Read_Internal ()
     Get_C4 (ChunkId);
 
     //Integrity
-    if (LongsPerEntry!=4 || (IndexSubType&0xFE) || IndexType!=0x00 || 24+Entry_Count*16>Chunk.Content.Size)
+    if (LongsPerEntry!=4 || (IndexSubType&0xFE) || IndexType!=0x00 || 24+((int64u)Entry_Count)*16>Chunk.Content.Size)
         throw exception_valid("hdrl_strl_indx form is not supported");
 
     //Parsing
